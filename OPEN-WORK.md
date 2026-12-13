@@ -39,6 +39,20 @@ controller, real display scaling) says so, with a short checklist for testers.
   (the Apocalypse one is labelled for that boss), no wide view, no
   RetroAchievements, and the Companion overlay font has no Cyrillic.
 
+
+Russian (iog.russian, December 12): an option on the Mods page, tested
+headlessly through the real mod state: the patch applies, the church lesson
+runs in Cyrillic, and Apocalypse, GaiaLabs and wide view stand down with
+on-screen notices. Not yet played by a person past the opening; the Chief-Net
+patch rewrites game code, so anything past the opening is untested here.
+
+Mod conflicts (December 12 audit, MODS.md "Mods that don't mix"), still open:
+- Exclusion is enforced at run time, not in the Mods page: ticking Russian
+  does not untick Apocalypse there. A shared plugin id would, but players who
+  already have two of them on would hit a blocking error; left for a decision.
+- Red Jewel sparkles still show in a randomizer seed (stock spots, wrong items).
+- European language packs under Apocalypse Gaia are untested with the real patch.
+- Run and the hotswap modifier both default to X.
 ## 0.4.7 (December 12): Apocalypse Gaia says the wide view is off
 
 - Issue 12: with the Apocalypse Gaia patch on, the wide view refuses the changed
