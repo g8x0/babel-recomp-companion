@@ -30,10 +30,11 @@
  * the live [GamepadMap], as the label an Xbox-layout pad prints on it. Returns
  * 0 when no controller is connected or nothing is bound (callers then name a
  * keyboard key). Face buttons take the overlay's button colours. */
-/* Prompt style: 0 Auto, 1 SNES, 2 Xbox. Kept with the map controls
- * (iog.enhancements / map_controls / prompts). */
-static const char *const kPromptStyles[] = {"AUTO", "SNES", "XBOX"};
-static const char *const kPromptValues[] = {"auto", "snes", "xbox"};
+/* Prompt style: 0 Auto, 1 SNES, 2 Xbox, 3 PlayStation. Kept with the map
+ * controls (iog.enhancements / map_controls / prompts). */
+static const char *const kPromptStyles[] = {"AUTO", "SNES", "XBOX", "PLAYSTATION"};
+static const char *const kPromptValues[] = {"auto", "snes", "xbox", "playstation"};
+#define PROMPT_STYLE_COUNT 4
 static int g_prompt_style = -1;
 static int PromptStyleGet(void *ud)
 {
@@ -45,24 +46,25 @@ static int PromptStyleGet(void *ud)
         if (force && *force) snprintf(value, sizeof(value), "%s", force);
         else if (snes_mod_runtime_feature_enabled_c("iog.enhancements", "map_controls") > 0)
             snes_mod_runtime_feature_option_value_c("iog.enhancements", "map_controls", "prompts", value, sizeof(value));
-        for (int i = 0; i < 3; i++) if (!strcmp(value, kPromptValues[i])) g_prompt_style = i;
+        for (int i = 0; i < PROMPT_STYLE_COUNT; i++) if (!strcmp(value, kPromptValues[i])) g_prompt_style = i;
     }
     return g_prompt_style;
 }
 static void PromptStyleSet(void *ud, int v)
 {
     (void)ud;
-    if (v < 0 || v > 2) return;
+    if (v < 0 || v >= PROMPT_STYLE_COUNT) return;
     g_prompt_style = v;
     snes_mod_runtime_persist_feature_c("iog.enhancements", "map_controls", 1, "prompts", kPromptValues[v]);
 }
 
 /* Auto: SNES labels when player 1's controller reports itself as an
- * SNES-layout pad, by SDL's type (Nintendo layouts) or by its name. */
-static int PadIsSnesLayout(void)
+ * SNES-layout pad, by SDL's type (Nintendo layouts) or by its name;
+ * PlayStation shapes on a DualShock or DualSense; Xbox letters otherwise. */
+static int PadAutoStyle(void)
 {
     const char *name = getenv("IOG_PROMPT_PAD_NAME");   /* headless checks */
-    int nintendo = 0;
+    int nintendo = 0, playstation = 0;
     if (!name) {
 #if SNESRECOMP_SDL3
         int count = 0;
@@ -71,6 +73,8 @@ static int PadIsSnesLayout(void)
             const SDL_GamepadType type = SDL_GetGamepadTypeForID(ids[0]);
             nintendo = type == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO ||
                        type == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR;
+            playstation = type == SDL_GAMEPAD_TYPE_PS3 || type == SDL_GAMEPAD_TYPE_PS4 ||
+                          type == SDL_GAMEPAD_TYPE_PS5;
             name = SDL_GetGamepadNameForID(ids[0]);
         }
         if (ids) SDL_free(ids);
@@ -79,12 +83,15 @@ static int PadIsSnesLayout(void)
             if (!SDL_IsGameController(i)) continue;
             const SDL_GameControllerType type = SDL_GameControllerTypeForIndex(i);
             nintendo = type == SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO;
+            playstation = type == SDL_CONTROLLER_TYPE_PS3 || type == SDL_CONTROLLER_TYPE_PS4 ||
+                          type == SDL_CONTROLLER_TYPE_PS5;
             name = SDL_GameControllerNameForIndex(i);
             break;
         }
 #endif
     }
-    return nintendo || IogMapUiSnesLayoutName(name);
+    if (nintendo || IogMapUiSnesLayoutName(name)) return IOG_PAD_STYLE_SNES;
+    return playstation || IogMapUiPlayStationName(name) ? IOG_PAD_STYLE_PLAYSTATION : IOG_PAD_STYLE_XBOX;
 }
 
 int IogHostPadLabel(uint32_t snes_bit, char label[8], uint32_t *color)
@@ -116,7 +123,9 @@ int IogHostPadLabel(uint32_t snes_bit, char label[8], uint32_t *color)
         for (size_t n = 0; n < sizeof(kNames) / sizeof(kNames[0]); n++)
             if (FindCmdForGamepadButton(kNames[n].button, 0) == kKeys_Controls + i) {
                 const int style = PromptStyleGet(NULL);
-                return IogMapUiPadGlyph(kNames[n].position, style == 1 || (style == 0 && PadIsSnesLayout()),
+                return IogMapUiPadGlyph(kNames[n].position,
+                                        style == 1 ? IOG_PAD_STYLE_SNES : style == 2 ? IOG_PAD_STYLE_XBOX :
+                                        style == 3 ? IOG_PAD_STYLE_PLAYSTATION : PadAutoStyle(),
                                         label, color);
             }
     }
@@ -472,7 +481,7 @@ void IogSettingsInstall(void)
     it.get=WorldMapGet;it.set=WorldMapSet;snes_settings_menu_add(&it);
 
     memset(&it,0,sizeof it);it.kind=kSnesSetting_Choice;it.label="BUTTON PROMPTS";
-    it.choices=kPromptStyles;it.count=3;it.get=PromptStyleGet;it.set=PromptStyleSet;
+    it.choices=kPromptStyles;it.count=PROMPT_STYLE_COUNT;it.get=PromptStyleGet;it.set=PromptStyleSet;
     snes_settings_menu_add(&it);
 
     static const char *const kCheatLabels[] = {"HP REFILL", "MINIMUM DP", "MINIMUM STATS"};

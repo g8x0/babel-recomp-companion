@@ -14,6 +14,10 @@ import subprocess
 ROOT=Path(__file__).resolve().parents[1]
 HARNESS=r'''
 #include "iog_map_host.c"
+int IogHintsEnabled(void){return 0;}
+int IogHintFind(const uint8_t *r,int l,int s,char *o,size_t c){(void)r;(void)l;(void)s;if(o&&c)o[0]=0;return -1;}
+const char *IogHintId(int i){(void)i;return "";}
+const char *IogI18nLanguage(void){return "original";}
 Snes *g_snes;Ppu *g_ppu;CpuState g_cpu;
 static bool ready=true,speculative;static unsigned checks;
 #define C(x)do{checks++;if(!(x)){fprintf(stderr,"line %u: %s\n",__LINE__,#x);exit(1);}}while(0)

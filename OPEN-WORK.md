@@ -14,6 +14,31 @@ Play by a person is handled by testers the owner recruits (decided November
 27); it is no longer listed as a gap. What needs physical hardware (a real
 controller, real display scaling) says so, with a short checklist for testers.
 
+## Next (unreleased): PlayStation prompts and "Where next?" hints
+
+- Issue 13: a PlayStation prompt style (cross, circle, square, triangle in
+  their colours; L1/R1, SHARE, OPTIONS). Auto picks it for SDL's PS3/PS4/PS5
+  pad types or a DualShock/DualSense name; also a choice in the in-game
+  settings and the launcher's Input page. Glyphs checked in a ROM-free
+  picture; not seen with a real DualShock (tester checklist: plug one in,
+  open the map and the settings, check the shapes match the buttons).
+- "Where next?" hints (`src/iog_hints.c`, table `src/iog_hints_data.inc`,
+  120 entries from the GaiaLabs milestone flags and the Classic Games
+  Paradise walkthrough, own wording, English and Spanish). Asked for with the
+  free map button (A by default) or H. Selection logic and the panel are
+  tested ROM-free (`scripts/test_iog_hints.py`, `test_iog_map_ui.py`); the
+  button on the real paused map is not tested headlessly (scripted input does
+  not open the map) and no hint has been read in play. Unsure entries are
+  marked UNSURE in the table: 05_guest, 13_aqueduct.song, 81_to_pyramid,
+  84_to_babel, 87_babel_top. Spanish names were not checked against the
+  Spanish ROM.
+- Russian (Chief-Net 0.9 IPS, for the USA ROM): the IPS loader now grows the
+  ROM (the patch makes it 2.5 MB) and `IOG_IPS_PATCH` runs any IPS headlessly.
+  With it the Russian intro, title and the church lesson in Cyrillic ran
+  interpreted. Not offered to players yet: it would need its own option
+  (the Apocalypse one is labelled for that boss), no wide view, no
+  RetroAchievements, and the Companion overlay font has no Cyrillic.
+
 ## 0.4.7 (December 12): Apocalypse Gaia says the wide view is off
 
 - Issue 12: with the Apocalypse Gaia patch on, the wide view refuses the changed

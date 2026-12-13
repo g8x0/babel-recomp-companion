@@ -114,6 +114,7 @@ set(IOG_SOURCES
     src/iog_ngplus.c
     src/iog_randomizer.c
     src/iog_settings.c
+    src/iog_hints.c
     src/iog_companion.c
     src/iog_ra.c
     src/iog_text.c

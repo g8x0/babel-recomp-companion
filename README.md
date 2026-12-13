@@ -99,7 +99,7 @@ window's resolution; the others use the optional HD Mode 7 setting.
   display at the screen edges, and save states with a confirmation before
   anything is overwritten.
 - **Companion Launcher** for picture, scaling, audio, controller, cheats and
-  mods, with SNES or Xbox button prompts throughout.
+  mods, with SNES, Xbox or PlayStation button prompts throughout.
 
 ![The status display split to the screen edges in the wide view: player life at the left, the DP ornament centred, enemy life at the right](docs/images/status-edges.png)
 
@@ -173,7 +173,7 @@ on the launcher's Game page to **Open the setup screen**.
 | --- | --- |
 | Display | **Picture**: Wide view, Classic 16:9 or Original 4:3 (pick one). **Scaling**: sharp, smooth edges, soft or plain. Window mode and VSync |
 | Audio | Sound on or off, volume |
-| Input | Gamepad, deadzone, and **Button prompts**: Auto, SNES (classic) or Xbox |
+| Input | Gamepad, deadzone, and **Button prompts**: Auto, SNES (classic), Xbox or PlayStation |
 | RetroAchievements | Sign in to retroachievements.org, turn achievements on or off, sign out. See [RetroAchievements](docs/RETROACHIEVEMENTS.md) |
 | Soundtrack | Import an optional MSU-1 music pack. Off until you import one; the game plays the original SNES music |
 | Language | English, or Spanish, French or German from your own Illusion of Time ROM (see below) |

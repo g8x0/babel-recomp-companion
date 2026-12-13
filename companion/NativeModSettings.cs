@@ -169,17 +169,17 @@ public static partial class NativeModSettings
         return text[..block.BodyStart] + root + values + text[block.End..];
     }
     private static readonly Dictionary<string,string> MapControls = new() { ["package_id"] = "iog.enhancements", ["id"] = "map_controls" };
-    /// <summary>The button-prompt style the game will use: auto, snes or xbox.</summary>
+    /// <summary>The button-prompt style the game will use: auto, snes, xbox or playstation.</summary>
     public static string ReadPrompts(string engineDirectory) {
         var bytes = ReadBounded(StatePath(engineDirectory)); if (bytes == null) return "auto";
         var feature = Find(Decode(bytes), "feature", MapControls);
         // The game only reads the style while the map controls feature is on.
         if (feature != null && Value(SplitValues(feature.Body).Root, "enabled") == "false") return "auto";
         var style = feature == null ? null : Value(SplitValues(feature.Body).Values, "prompts");
-        return style is "snes" or "xbox" ? style : "auto";
+        return style is "snes" or "xbox" or "playstation" ? style : "auto";
     }
     public static void ApplyPrompts(string engineDirectory, string style) {
-        if (style is not ("auto" or "snes" or "xbox")) throw new ArgumentException("Unknown button prompt style.");
+        if (style is not ("auto" or "snes" or "xbox" or "playstation")) throw new ArgumentException("Unknown button prompt style.");
         Edit(engineDirectory, (text, newline) => {
             text = Upsert(text, "package", new Dictionary<string,string> { ["id"] = "iog.enhancements" }, "version", "\"1.0.0\"", newline);
             // Map controls are on by default; keep them on so the style is read.

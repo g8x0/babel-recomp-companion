@@ -4,6 +4,8 @@
 #include "iog_map_runtime.h"
 #include "iog_map_ui.h"
 #include "iog_map_preferences.h"
+#include "iog_hints.h"
+#include "iog_i18n.h"
 #include "common_rtl.h"
 #include "common_cpu_infra.h"
 #include "cpu_state.h"
@@ -70,6 +72,18 @@ static const char *const control_options[IOG_MAP_CONTROL_COUNT]={
 #endif
 static const int control_defaults[IOG_MAP_CONTROL_COUNT]={5,4,3,2,1};
 static int controls[IOG_MAP_CONTROL_COUNT];
+/* "Where next?" hint: 0 hidden, 1 gentle, 2 plain. Asked for with the one
+ * map button no control uses (A by default) or H on the keyboard. */
+static int hint_level;
+static bool map_picture_due;   /* IOG_MAP_OUTPUT: write again after a hint press */
+static int HintButton(void)
+{
+    unsigned used=0;
+    for(int a=0;a<IOG_MAP_CONTROL_COUNT;a++)used|=1u<<controls[a];
+    for(int b=0;b<IOG_MAP_BUTTON_COUNT;b++)if(!(used&(1u<<b)))return b;
+    return -1;
+}
+static void HintStep(void);
 static void LoadControls(void)
 {
     memcpy(controls,control_defaults,sizeof(controls));
@@ -443,15 +457,21 @@ static bool Draw(uint8_t *dst,size_t bytes,size_t pitch,int w,int h)
     memset(prompts,0,sizeof(prompts));memset(&exit_prompt,0,sizeof(exit_prompt));
     char probe[8];uint32_t tint;
     if(ui.full&&gamepad&&IogHostPadLabel(control_bits[controls[IOG_MAP_BACK]],probe,&tint)){
-        snprintf(prompts[0].glyph,8,"PAD");snprintf(prompts[0].text,16,"Move");
-        IogMapHostPrompt(control_bits[controls[IOG_MAP_ZOOM_OUT]],"-","",prompts[1].glyph,&prompts[1].color,prompts[1].text);
-        IogMapHostPrompt(control_bits[controls[IOG_MAP_ZOOM_IN]],"+","Zoom",prompts[2].glyph,&prompts[2].color,prompts[2].text);
-        IogMapHostPrompt(control_bits[controls[IOG_MAP_CENTER]],"Home","Center",prompts[3].glyph,&prompts[3].color,prompts[3].text);
-        IogMapHostPrompt(control_bits[controls[IOG_MAP_RADAR]],"","",prompts[4].glyph,&prompts[4].color,NULL);
-        snprintf(prompts[4].text,16,"Radar %s",ui.radar?"ON":"OFF");
-        IogMapHostPrompt(SNES_PAD_SELECT,"Tab","Setup",prompts[5].glyph,&prompts[5].color,prompts[5].text);
+        /* Hint first: the bottom row drops prompts from the right when narrow. */
+        const int hint=IogHintsEnabled()?HintButton():-1;
+        if(hint>=0){
+            IogMapHostPrompt(control_bits[hint],"H","",prompts[count].glyph,&prompts[count].color,NULL);
+            snprintf(prompts[count].text,16,"%s",hint_level==1?"More":hint_level==2?"Hide":"Hint");
+            count++;
+        }
+        snprintf(prompts[count].glyph,8,"PAD");snprintf(prompts[count].text,16,"Move");count++;
+        IogMapHostPrompt(control_bits[controls[IOG_MAP_ZOOM_OUT]],"-","",prompts[count].glyph,&prompts[count].color,prompts[count].text);count++;
+        IogMapHostPrompt(control_bits[controls[IOG_MAP_ZOOM_IN]],"+","Zoom",prompts[count].glyph,&prompts[count].color,prompts[count].text);count++;
+        IogMapHostPrompt(control_bits[controls[IOG_MAP_CENTER]],"Home","Center",prompts[count].glyph,&prompts[count].color,prompts[count].text);count++;
+        IogMapHostPrompt(control_bits[controls[IOG_MAP_RADAR]],"","",prompts[count].glyph,&prompts[count].color,NULL);
+        snprintf(prompts[count].text,16,"Radar %s",ui.radar?"ON":"OFF");count++;
+        IogMapHostPrompt(SNES_PAD_SELECT,"Tab","Setup",prompts[count].glyph,&prompts[count].color,prompts[count].text);count++;
         IogMapHostPrompt(control_bits[controls[IOG_MAP_BACK]],"Esc","Back",exit_prompt.glyph,&exit_prompt.color,exit_prompt.text);
-        count=IOG_MAP_UI_PROMPTS;
     }
     IogMapUiSetPrompts(&ui,prompts,count,&exit_prompt);
     return IogMapUiDraw(&ui,dst,bytes,pitch,(unsigned)w,(unsigned)h,&source,&metadata);
@@ -482,6 +502,7 @@ int IogMapHostOpen(void)
     if(!IogMapHostAvailable())return 0;
     if(!ui.full){IogMapUiInput in={0};in.toggle_full=true;IogMapUiHandleInput(&ui,&in);}
     opened=true;controls_open=false;previous_pad=~0u;last_ticks=0;AuditEvent("map_open");
+    hint_level=0;IogMapUiSetNextHint(&ui,0,NULL);
     char probe[8];uint32_t tint;gamepad=IogHostPadLabel(SNES_PAD_B,probe,&tint)!=0;return 1;
 }
 int IogMapHostInput(uint32_t *human)
@@ -557,7 +578,23 @@ void IogMapHostNav(uint32_t pad,uint32_t ticks)
     in.recenter=!!(pressed&control_bits[controls[IOG_MAP_CENTER]]);
     in.close=!!(pressed&control_bits[controls[IOG_MAP_BACK]]);
     if(pressed&control_bits[controls[IOG_MAP_RADAR]])IogMapHostRadarToggle();
+    {const int hint=HintButton();if(hint>=0&&(pressed&control_bits[hint]))HintStep();}
     IogMapUiHandleInput(&ui,&in);if(in.close)opened=false;
+}
+/* Gentle, then plain, then hidden again. Nothing when hints are off or no
+ * checkpoint applies (a level that finds no text stays hidden). */
+static void HintStep(void)
+{
+    if(!IogHintsEnabled()||!g_snes||!g_snes->ram){hint_level=0;IogMapUiSetNextHint(&ui,0,NULL);return;}
+    hint_level=(hint_level+1)%3;
+    char text[320]={0};
+    const int spanish=!strcmp(IogI18nLanguage(),"es");
+    const int entry=hint_level?IogHintFind(g_snes->ram,hint_level,spanish,text,sizeof(text)):-1;
+    if(entry<0||!text[0])hint_level=0;
+    else fprintf(stderr,"[hints] %s level %d\n",IogHintId(entry),hint_level);
+    IogMapUiSetNextHint(&ui,hint_level,text);
+    map_picture_due=true;
+    AuditEvent("map_hint");
 }
 void IogMapHostKey(int key,int repeat)
 {
@@ -577,6 +614,7 @@ void IogMapHostKey(int key,int repeat)
     case '+':case '=':in.zoom_in=true;break;
     case '-':in.zoom_out=true;break;
     case 0x4000004a:case 'c':in.recenter=true;break;
+    case 'h':if(!repeat)HintStep();break;
     case 0x40000050:in.pan_x=-1;break;
     case 0x4000004f:in.pan_x=1;break;
     case 0x40000052:in.pan_y=-1;break;
@@ -612,6 +650,7 @@ int IogMapHostImage(const uint32_t **pixels,int *w,int *h)
     static bool written,written_controls;
     bool *done=controls_open?&written_controls:&written;
     const char *output=getenv(controls_open?"IOG_MAP_CONTROLS_OUTPUT":"IOG_MAP_OUTPUT");
+    if(!controls_open&&map_picture_due){written=false;map_picture_due=false;}
     if(!*done&&output&&*output){
         FILE *file=fopen(output,"wb");
         if(file){

@@ -22,7 +22,7 @@ typedef struct IogMapUiPrompt {
   uint32_t color;
   char text[16];
 } IogMapUiPrompt;
-enum { IOG_MAP_UI_PROMPTS = 6, IOG_MAP_UI_GLYPH_HEIGHT = 18 };
+enum { IOG_MAP_UI_PROMPTS = 7, IOG_MAP_UI_GLYPH_HEIGHT = 18 };
 typedef struct IogMapUi {
   uint32_t magic;
   /* Chrome and text multiplier, 1 or 2; zoom steps scale with it. */
@@ -34,6 +34,9 @@ typedef struct IogMapUi {
   int pointer_x, pointer_y;
   unsigned draw_width, draw_height;
   char controller_hint[96], controller_back[24];
+  /* "Where next?" hint over the top of the map: level 0 hidden, 1 or 2. */
+  char next_hint[320];
+  int next_hint_level;
   int zoom_index;
   int32_t center_x_q8, center_y_q8;
   IogMapDiscoveryIdentity identity;
@@ -43,6 +46,9 @@ void IogMapUiInit(IogMapUi *ui);
 void IogMapUiControllerHints(IogMapUi *ui,const char *hint,const char *back);
 /* 1 or 2. The host picks 2 when the canvas is the doubled 1080p-class frame. */
 void IogMapUiSetScale(IogMapUi *ui, unsigned scale);
+/* The hint panel: level 0 hides it; text uses '|' for forced line breaks
+ * and wraps at spaces to the panel's width. */
+void IogMapUiSetNextHint(IogMapUi *ui, int level, const char *text);
 /* Bottom-row prompts and the title-row Back prompt for the active controller.
  * A zero count returns to the text hints above. Strings are bounded copies. */
 void IogMapUiSetPrompts(IogMapUi *ui, const IogMapUiPrompt *prompts,
@@ -59,13 +65,24 @@ void IogMapUiGlyphDraw(uint32_t *pixels, int stride, int height, int x, int y,
 enum { IOG_PAD_SOUTH, IOG_PAD_EAST, IOG_PAD_WEST, IOG_PAD_NORTH, IOG_PAD_L1, IOG_PAD_R1,
        IOG_PAD_SELECT, IOG_PAD_START, IOG_PAD_L2, IOG_PAD_R2, IOG_PAD_L3, IOG_PAD_R3,
        IOG_PAD_UP, IOG_PAD_DOWN, IOG_PAD_LEFT, IOG_PAD_RIGHT, IOG_PAD_POSITIONS };
+/* A colour with this alpha draws a ring holding a PlayStation shape instead of
+ * a letter: the label's first character says which (x cross, o circle,
+ * s square, t triangle). */
+#define IOG_MAP_UI_GLYPH_SHAPE(rgb) (0xfd000000u | ((uint32_t)(rgb) & 0xffffffu))
+/* Prompt layouts. 0 and 1 keep the old bool meaning (Xbox, SNES). */
+enum { IOG_PAD_STYLE_XBOX, IOG_PAD_STYLE_SNES, IOG_PAD_STYLE_PLAYSTATION };
 /* What a pad prints at a position. SNES layout: south B, east A, west Y, north X
  * in the Super Famicom colours, L, R, SELECT, START. Xbox layout: A B X Y in the
- * overlay's ring colours, LB, RB, BACK, START. False for an unknown position. */
-bool IogMapUiPadGlyph(int position, bool snes_layout, char label[8], uint32_t *color);
+ * overlay's ring colours, LB, RB, BACK, START. PlayStation layout: cross,
+ * circle, square, triangle in their own colours, L1, R1, SHARE, OPTIONS.
+ * False for an unknown position or style. */
+bool IogMapUiPadGlyph(int position, int style, char label[8], uint32_t *color);
 /* True when a controller's reported name is an SNES-layout pad (SNES, Super
  * Nintendo / Famicom, 8BitDo SN30 / SF30 and the like). */
 bool IogMapUiSnesLayoutName(const char *name);
+/* True when a controller's reported name is a PlayStation pad (DualShock,
+ * DualSense, "PS4 Controller", "PS5 Controller" and the like). */
+bool IogMapUiPlayStationName(const char *name);
 /* Paused controller-first bindings pane. Row0 is radar, rows1..5 are actions.
  * Input bindings contain distinct A/B/X/Y/L/R indices0..5. */
 bool IogMapUiDrawControls(uint8_t *bgra,size_t bytes,size_t pitch,

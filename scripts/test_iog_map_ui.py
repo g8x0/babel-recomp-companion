@@ -133,6 +133,11 @@ static void marker_legends(void){
  C(IogMapUiPadGlyph(IOG_PAD_L1,true,name,&tint)&&!strcmp(name,"L")&&!tint&&IogMapUiPadGlyph(IOG_PAD_L1,false,name,&tint)&&!strcmp(name,"LB"));
  C(IogMapUiPadGlyph(IOG_PAD_SELECT,true,name,&tint)&&!strcmp(name,"SELECT")&&IogMapUiPadGlyph(IOG_PAD_SELECT,false,name,&tint)&&!strcmp(name,"BACK"));
  C(!IogMapUiPadGlyph(IOG_PAD_POSITIONS,true,name,&tint)&&!IogMapUiPadGlyph(-1,false,name,&tint)&&!IogMapUiPadGlyph(0,true,NULL,&tint));
+ C(IogMapUiPadGlyph(IOG_PAD_SOUTH,IOG_PAD_STYLE_PLAYSTATION,name,&tint)&&!strcmp(name,"x")&&tint>>24==0xfd);
+ C(IogMapUiPadGlyph(IOG_PAD_EAST,IOG_PAD_STYLE_PLAYSTATION,name,&tint)&&!strcmp(name,"o")&&IogMapUiPadGlyph(IOG_PAD_WEST,IOG_PAD_STYLE_PLAYSTATION,name,&tint)&&!strcmp(name,"s"));
+ C(IogMapUiPadGlyph(IOG_PAD_NORTH,IOG_PAD_STYLE_PLAYSTATION,name,&tint)&&!strcmp(name,"t")&&IogMapUiPadGlyph(IOG_PAD_START,IOG_PAD_STYLE_PLAYSTATION,name,&tint)&&!strcmp(name,"OPTIONS")&&!tint);
+ C(!IogMapUiPadGlyph(IOG_PAD_SOUTH,3,name,&tint)&&!IogMapUiPadGlyph(IOG_PAD_SOUTH,-1,name,&tint));
+ C(IogMapUiPlayStationName("PS4 Controller")&&IogMapUiPlayStationName("DualSense Wireless Controller")&&IogMapUiPlayStationName("Sony DualShock 4")&&!IogMapUiPlayStationName("Xbox Wireless Controller")&&!IogMapUiPlayStationName(NULL));
  C(IogMapUiGlyphWidth("B",IOG_MAP_UI_GLYPH_FILLED(0xf2c94c),2)==36&&IogMapUiGlyphWidth("SELECT",0,1)==54);
  static const char *const snes_pads[]={"8BitDo SN30 Pro","8Bitdo SF30 Pro","SNES Controller","8BitDo SNES30 GamePad","Nintendo Switch Online SNES Controller","Super Famicom Controller","Super Nintendo Entertainment System Controller","8BitDo S","usb gamepad (snes)"};
  static const char *const other_pads[]={"Xbox Series X Controller","snesrecomp self-test pad","8BitDo Stadia","8BitDo Pro 2","PS5 Controller","Nintendo 64 Controller","Wireless Controller","","Genesis Controller"};
@@ -141,7 +146,18 @@ static void marker_legends(void){
  C(!IogMapUiSnesLayoutName(NULL));
  free(dst);
 }
-int main(int argc,char**argv){C(argc==3);fixture();actions();pointer_actions();controls_pane();marker_legends();dimensions(598,336,true,argv[1]);dimensions(598,336,false,argv[2]);dimensions(344,224,true,NULL);dimensions(784,336,true,NULL);dimensions(256,160,true,NULL);dimensions(2048,512,true,NULL);meta.gamepad=true;dimensions(344,224,true,NULL);fog_independence();printf("%u map UI assertions passed\n",checks);return 0;}
+/* The "Where next?" panel: wrapped, bounded, drawn inside the canvas, hidden at level 0. */
+static void next_hint(const char*image){
+ const unsigned w=598,h=336;size_t pitch=w*4,n=pitch*h;unsigned char*dst=malloc(n);C(dst);
+ IogMapUi ui;IogMapUiInit(&ui);IogMapUiInput in={0};in.toggle_full=true;IogMapUiHandleInput(&ui,&in);
+ IogMapUiPrompt q[2];memset(q,0,sizeof q);snprintf(q[0].glyph,8,"x");q[0].color=IOG_MAP_UI_GLYPH_SHAPE(0x7fa8ff);snprintf(q[0].text,16,"More");
+ snprintf(q[1].glyph,8,"PAD");snprintf(q[1].text,16,"Move");IogMapUiSetPrompts(&ui,q,2,&q[1]);
+ IogMapUiSetNextHint(&ui,1,"Head to the cave on the South Cape seashore. Your friends are waiting inside, and somebody brought news.|A forced break, then a long line that has to wrap at the panel's edge without spilling out of it at all.");
+ C(ui.next_hint_level==1);IogMapUiMetadata m=meta;m.gamepad=true;
+ C(IogMapUiDraw(&ui,dst,n,pitch,w,h,&src,&m));if(image)ppm(image,dst,w,h,pitch);
+ IogMapUiSetNextHint(&ui,2,"");C(ui.next_hint_level==0);IogMapUiSetNextHint(&ui,5,"x");C(ui.next_hint_level==2);
+ IogMapUiSetNextHint(&ui,0,"x");C(ui.next_hint_level==0&&!ui.next_hint[0]);free(dst);}
+int main(int argc,char**argv){C(argc==3);fixture();actions();pointer_actions();controls_pane();marker_legends();dimensions(598,336,true,argv[1]);dimensions(598,336,false,argv[2]);dimensions(344,224,true,NULL);dimensions(784,336,true,NULL);dimensions(256,160,true,NULL);dimensions(2048,512,true,NULL);meta.gamepad=true;dimensions(344,224,true,NULL);fog_independence();next_hint(getenv("IOG_HINT_PANEL_PPM"));printf("%u map UI assertions passed\n",checks);return 0;}
 '''
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--compiler',default='cc');p.add_argument('--out',type=Path,default=ROOT/'.local/batch-001/visual-fullgame-002/map-ui-tests');a=p.parse_args();out=a.out.resolve();assert out.is_relative_to((ROOT/'.local').resolve());out.mkdir(parents=True,exist_ok=True);c=out/'ui.c';c.write_text(HARNESS);exe=out/'ui.exe'

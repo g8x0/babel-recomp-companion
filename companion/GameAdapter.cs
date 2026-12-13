@@ -45,8 +45,8 @@ public sealed class GameAdapter : JsonGameAdapterBase
                 Choices: new[] { new ChoiceItem("game", "Start the game"), new ChoiceItem("babel", "Open the setup screen (remapping)") })
         }.Concat(OrderedDisplay()).Concat(new[] {
             new OptionDefinition(PromptsId, "Input", "Button prompts", OptionKind.Choice, OptionValue.From("auto"),
-                "Which button names the game shows. Auto uses SNES letters and colours on an SNES-style pad (8BitDo, Switch Online) and Xbox letters otherwise. The same setting is in the in-game settings.",
-                Choices: new[] { new ChoiceItem("auto", "Auto"), new ChoiceItem("snes", "SNES (classic)"), new ChoiceItem("xbox", "Xbox") }),
+                "Which button names the game shows. Auto uses SNES letters and colours on an SNES-style pad (8BitDo, Switch Online), PlayStation shapes on a DualShock or DualSense, and Xbox letters otherwise. The same setting is in the in-game settings.",
+                Choices: new[] { new ChoiceItem("auto", "Auto"), new ChoiceItem("snes", "SNES (classic)"), new ChoiceItem("xbox", "Xbox"), new ChoiceItem("playstation", "PlayStation") }),
             new OptionDefinition(KeysId, "Input", "Keyboard shortcuts", OptionKind.Choice, OptionValue.From("list"),
                 "Esc settings · Enter (Start) area map · F1-F10 load state, Shift+F1-F10 save state · F11 all save states · F12 rewind · Tab fast forward · P pause · Alt+Enter fullscreen · PrtSc screenshot. These are the defaults. To change keys, controller buttons and shortcuts, use Controls in the left column.",
                 Choices: new[] { new ChoiceItem("list", "Reference") })

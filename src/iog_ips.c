@@ -31,10 +31,15 @@
 #include "snes_osd.h"
 void SnesRa_SetBlocked(const char *why);   /* snes_ra.h (runner achievements) */
 
-/* Apply an IPS file to rom[0..size). The image does not grow: a record past
- * the end refuses the whole patch (checked before anything is written). */
-static bool ApplyIps(const char *path, uint8_t *rom, uint32_t size, int *records)
+/* Apply an IPS file to the cartridge image. A patch that writes past the end
+ * grows the image (zero-filled, up to 4 MB, as the Russian translation's
+ * 2.5 MB does); anything malformed refuses the whole patch, checked before
+ * anything is written. */
+enum { kMaxRom = 4 << 20 };
+static bool ApplyIps(const char *path, Cart *cart, int *records)
 {
+    uint8_t *rom = cart->rom;
+    uint32_t size = (uint32_t)cart->romSize, need = size;
     FILE *f = fopen(path, "rb");
     if (!f)
         return false;
@@ -72,10 +77,12 @@ static bool ApplyIps(const char *path, uint8_t *rom, uint32_t size, int *records
                 ok = false;
                 break;
             }
-            if ((uint64_t)off + len > size) {
+            if ((uint64_t)off + len > kMaxRom) {
                 ok = false;
                 break;
             }
+            if (pass == 0 && off + len > need)
+                need = off + len;
             if (pass == 1) {
                 if (rle)
                     memset(rom + off, d[o + 2], len);
@@ -84,6 +91,17 @@ static bool ApplyIps(const char *path, uint8_t *rom, uint32_t size, int *records
             }
             o += rle ? 3 : (long)len;
             ++*records;
+        }
+        if (ok && pass == 0 && need > size) {
+            uint8_t *grown = realloc(cart->rom, need);
+            if (!grown) {
+                ok = false;
+                break;
+            }
+            memset(grown + size, 0, need - size);
+            cart->rom = rom = grown;
+            cart->romSize = cart->romImageSize = (int)need;
+            g_cart_map_generation++;
         }
     }
     free(d);
@@ -117,7 +135,11 @@ static void ActivateApocalypse(void)
     if (!cart || IogRandomizerActive())
         return;   /* IoGR seeds carry their own (optional) Apocalypse Gaia */
     /* A file the player chose, else the one shipped in the package. */
-    if (!snes_mod_runtime_feature_resource_path_c("iog.apocalypse", "apocalypse_gaia", "patch",
+    /* Headless checks: IOG_IPS_PATCH names any IPS to run in its place. */
+    const char *forced = getenv("IOG_IPS_PATCH");
+    if (forced && *forced)
+        snprintf(path, sizeof(path), "%s", forced);
+    else if (!snes_mod_runtime_feature_resource_path_c("iog.apocalypse", "apocalypse_gaia", "patch",
                                                   path, sizeof(path))) {
         char root[900];
         if (!snes_mod_runtime_package_root_c("iog.apocalypse", NULL, root, sizeof(root))) {
@@ -135,7 +157,7 @@ static void ActivateApocalypse(void)
         fclose(probe);
     }
     int records = 0;
-    if (!ApplyIps(path, cart->rom, cart->romSize, &records)) {
+    if (!ApplyIps(path, cart, &records)) {
         fprintf(stderr, "[ips] %s: not a usable IPS patch for this ROM\n", path);
         return;
     }

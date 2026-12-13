@@ -40,6 +40,66 @@ static void CopyPrompt(IogMapUiPrompt *to, const IogMapUiPrompt *from) {
   snprintf(to->text, sizeof(to->text), "%.15s", from->text);
   to->color = from->color;
 }
+void IogMapUiSetNextHint(IogMapUi *ui, int level, const char *text) {
+  if (!ui || ui->magic != Magic)
+    return;
+  ui->next_hint_level = level > 0 && text && text[0] ? (level > 2 ? 2 : level) : 0;
+  snprintf(ui->next_hint, sizeof(ui->next_hint), "%s", ui->next_hint_level ? text : "");
+}
+static void TextScaled(uint32_t *pixels, int stride, int height, int x, int y,
+                       const char *text, uint32_t color, int available, int s);
+/* UTF-8 characters in s[0..n). The overlay font draws one cell per character. */
+static int Cells(const char *s, int n) {
+  int c = 0;
+  for (int i = 0; i < n; i++)
+    c += ((unsigned char)s[i] & 0xC0) != 0x80;
+  return c;
+}
+/* The hint panel across the top of the map viewport: a heading, then the
+ * text wrapped at spaces (a '|' forces a break), at most 6 lines. */
+static void NextHintPanel(uint32_t *p, int stride, int H, int x, int y, int w, int s,
+                          int level, const char *text) {
+  enum { MaxLines = 6 };
+  const int cols = (w - 16 * s) / (8 * s);
+  if (cols < 8)
+    return;
+  const char *starts[MaxLines];
+  int lens[MaxLines], lines = 0;
+  const char *at = text;
+  while (*at && lines < MaxLines) {
+    while (*at == ' ')
+      at++;
+    if (!*at)
+      break;
+    int end = 0, brk = -1;
+    while (at[end] && at[end] != '|' && Cells(at, end + 1) <= cols) {
+      if (at[end] == ' ')
+        brk = end;
+      end++;
+    }
+    int take = end;
+    if (at[end] && at[end] != '|' && brk > 0)
+      take = brk;
+    starts[lines] = at;
+    lens[lines++] = take;
+    at += take;
+    if (*at == '|')
+      at++;
+  }
+  const int ph = (20 + 11 * lines + 6) * s;
+  snes_ovl_fill_rect(p, stride, H, x, y, w, ph, 0xf0121722u);
+  for (int n = 0; n < s; n++)
+    snes_ovl_stroke_rect(p, stride, H, x + n, y + n, w - 2 * n, ph - 2 * n, Gold);
+  TextScaled(p, stride, H, x + 8 * s, y + 6 * s, level >= 2 ? "Where next? (2/2)" : "Where next? (1/2)",
+             Gold, w - 16 * s, s);
+  for (int i = 0; i < lines; i++) {
+    char line[160];
+    int n = lens[i] < (int)sizeof(line) - 1 ? lens[i] : (int)sizeof(line) - 1;
+    memcpy(line, starts[i], (size_t)n);
+    line[n] = 0;
+    TextScaled(p, stride, H, x + 8 * s, y + (20 + 11 * i) * s, line, Ivory, w - 16 * s, s);
+  }
+}
 void IogMapUiSetPrompts(IogMapUi *ui, const IogMapUiPrompt *prompts,
                         unsigned count, const IogMapUiPrompt *back) {
   if (!ui || ui->magic != Magic)
@@ -56,7 +116,7 @@ int IogMapUiGlyphWidth(const char *glyph, uint32_t color, int scale) {
     return 0;
   return color ? 18 * scale : ((int)strlen(glyph) * 8 + 6) * scale;
 }
-bool IogMapUiPadGlyph(int position, bool snes_layout, char label[8], uint32_t *color) {
+bool IogMapUiPadGlyph(int position, int style, char label[8], uint32_t *color) {
   static const struct { const char *name; uint32_t color; } xbox[IOG_PAD_POSITIONS] = {
       {"A", 0xff6be06bu}, {"B", 0xffff6b6bu}, {"X", 0xff5fa8ffu}, {"Y", 0xffffd24du},
       {"LB", 0}, {"RB", 0}, {"BACK", 0}, {"START", 0}, {"LT", 0}, {"RT", 0}, {"L3", 0}, {"R3", 0},
@@ -67,13 +127,38 @@ bool IogMapUiPadGlyph(int position, bool snes_layout, char label[8], uint32_t *c
       {"Y", IOG_MAP_UI_GLYPH_FILLED(0x4cc38a)}, {"X", IOG_MAP_UI_GLYPH_FILLED(0x5b8def)},
       {"L", 0}, {"R", 0}, {"SELECT", 0}, {"START", 0}, {"L2", 0}, {"R2", 0}, {"L3", 0}, {"R3", 0},
       {"UP", 0}, {"DOWN", 0}, {"LEFT", 0}, {"RIGHT", 0}};
-  if (position < 0 || position >= IOG_PAD_POSITIONS || !label || !color)
+  /* DualShock / DualSense: cross blue, circle red, square pink, triangle green. */
+  static const struct { const char *name; uint32_t color; } ps[IOG_PAD_POSITIONS] = {
+      {"x", IOG_MAP_UI_GLYPH_SHAPE(0x7fa8ff)}, {"o", IOG_MAP_UI_GLYPH_SHAPE(0xff6b72)},
+      {"s", IOG_MAP_UI_GLYPH_SHAPE(0xf08fd0)}, {"t", IOG_MAP_UI_GLYPH_SHAPE(0x4fd6a8)},
+      {"L1", 0}, {"R1", 0}, {"SHARE", 0}, {"OPTIONS", 0}, {"L2", 0}, {"R2", 0}, {"L3", 0}, {"R3", 0},
+      {"UP", 0}, {"DOWN", 0}, {"LEFT", 0}, {"RIGHT", 0}};
+  if (position < 0 || position >= IOG_PAD_POSITIONS || !label || !color ||
+      style < IOG_PAD_STYLE_XBOX || style > IOG_PAD_STYLE_PLAYSTATION)
     return false;
-  snprintf(label, 8, "%s", snes_layout ? snes[position].name : xbox[position].name);
-  *color = snes_layout ? snes[position].color : xbox[position].color;
+  const char *name = style == IOG_PAD_STYLE_SNES ? snes[position].name :
+                     style == IOG_PAD_STYLE_PLAYSTATION ? ps[position].name : xbox[position].name;
+  snprintf(label, 8, "%s", name);
+  *color = style == IOG_PAD_STYLE_SNES ? snes[position].color :
+           style == IOG_PAD_STYLE_PLAYSTATION ? ps[position].color : xbox[position].color;
   return true;
 }
 static bool Letter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); }
+bool IogMapUiPlayStationName(const char *name) {
+  if (!name)
+    return false;
+  char low[96];
+  size_t n = 0;
+  for (; name[n] && n < sizeof(low) - 1; n++)
+    low[n] = name[n] >= 'A' && name[n] <= 'Z' ? (char)(name[n] + 32) : name[n];
+  low[n] = 0;
+  static const char *const known[] = {"dualshock", "dualsense", "playstation", "ps3 controller",
+                                      "ps4 controller", "ps5 controller"};
+  for (size_t i = 0; i < sizeof(known) / sizeof(known[0]); i++)
+    if (strstr(low, known[i]))
+      return true;
+  return false;
+}
 bool IogMapUiSnesLayoutName(const char *name) {
   if (!name)
     return false;
@@ -94,6 +179,44 @@ bool IogMapUiSnesLayoutName(const char *name) {
   const char *brand = strstr(low, "8bitdo s");
   return brand && (!brand[8] || brand[8] == ' ' || (brand[8] >= '0' && brand[8] <= '9'));
 }
+/* One PlayStation face shape, 8 by 8 at scale 1, centred on (cx, cy), with
+ * strokes `scale` pixels thick. */
+static void ShapeDraw(uint32_t *pixels, int stride, int height, int cx, int cy, char shape,
+                      uint32_t ink, int scale) {
+  const int r = 4 * scale;
+  switch (shape) {
+  case 'x':
+    for (int i = -r; i < r - scale + 1; i++) {
+      snes_ovl_fill_rect(pixels, stride, height, cx + i, cy + i, scale, scale, ink);
+      snes_ovl_fill_rect(pixels, stride, height, cx + i, cy - i - scale, scale, scale, ink);
+    }
+    break;
+  case 'o':
+    snes_ovl_fill_disc(pixels, stride, height, cx, cy, r, ink);
+    snes_ovl_fill_disc(pixels, stride, height, cx, cy, r - scale, 0xff171b25u);
+    break;
+  case 's':
+    for (int n = 0; n < scale; n++)
+      snes_ovl_stroke_rect(pixels, stride, height, cx - r + n, cy - r + n, 2 * r - 2 * n,
+                           2 * r - 2 * n, ink);
+    break;
+  case 't':
+    /* Apex at the top, base along the bottom; the sides widen half a pixel
+     * per row, `scale` thick. */
+    for (int row = 0; row < 2 * r; row++) {
+      const int half = row / 2, y = cy - r + row;
+      if (row >= 2 * r - scale) {
+        snes_ovl_fill_rect(pixels, stride, height, cx - half, y, 2 * half + 1, 1, ink);
+        continue;
+      }
+      snes_ovl_fill_rect(pixels, stride, height, cx - half, y, scale, 1, ink);
+      snes_ovl_fill_rect(pixels, stride, height, cx + half - scale + 1, y, scale, 1, ink);
+    }
+    break;
+  default:
+    break;
+  }
+}
 void IogMapUiGlyphDraw(uint32_t *pixels, int stride, int height, int x, int y,
                        const char *glyph, uint32_t color, int scale) {
   if (!pixels || !glyph || !glyph[0] || scale < 1)
@@ -108,6 +231,16 @@ void IogMapUiGlyphDraw(uint32_t *pixels, int stride, int height, int x, int y,
                        9 * scale - scale, face);
     snes_ovl_draw_char(pixels, stride, height, x + 5 * scale, y + 5 * scale,
                        glyph[0], 0xff10131au, scale);
+    return;
+  }
+  if (color >> 24 == 0xfd) {
+    /* A ring with the PlayStation shape in it, drawn rather than lettered. */
+    const uint32_t ink = color | 0xff000000u;
+    snes_ovl_fill_disc(pixels, stride, height, x + 9 * scale, y + 9 * scale,
+                       9 * scale, ink);
+    snes_ovl_fill_disc(pixels, stride, height, x + 9 * scale, y + 9 * scale,
+                       9 * scale - scale, 0xff171b25u);
+    ShapeDraw(pixels, stride, height, x + 9 * scale, y + 9 * scale, glyph[0], ink, scale);
     return;
   }
   if (color) {
@@ -601,6 +734,9 @@ bool IogMapUiDraw(IogMapUi *ui, uint8_t *dst, size_t bytes, size_t pitch,
       if(meta->gamepad&&ui->controller_hint[0])hint=ui->controller_hint;
       TextScaled(p, stride, H, x, text_y, hint, Ivory, right - x, s);
     }
+    if (ui->next_hint_level)
+      NextHintPanel(p, stride, H, mx + 6 * s, my + 6 * s, mw - 12 * s, s,
+                    ui->next_hint_level, ui->next_hint);
   } else {
     Text(p, stride, (int)h, px + 7, py + 6, "Area", Ivory, pw - 14);
   }

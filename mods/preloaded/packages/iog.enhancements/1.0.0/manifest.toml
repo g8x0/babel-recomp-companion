@@ -54,6 +54,13 @@ feature = "run"
 id = "iog.run"
 
 [[feature]]
+id = "hints"
+name = "Where next? hints"
+description = "Stuck? Open the area map and press the Hint button (H on the keyboard): first a gentle nudge, press again for a plain answer, again to hide it. Hints only name what you have already heard about, and stay hidden until you ask."
+group = "Gameplay"
+default_enabled = true
+
+[[feature]]
 id = "hotswap"
 name = "Item hotswapping"
 description = "Hold the modifier and press L or R to equip the previous or next item without opening the menu."
@@ -286,6 +293,10 @@ label = "SNES"
 [[option.choice]]
 value = "xbox"
 label = "Xbox"
+
+[[option.choice]]
+value = "playstation"
+label = "PlayStation"
 
 [[option]]
 feature = "map_controls"

@@ -100,7 +100,7 @@ internal sealed class InputForm : Form, IMessageFilter
         this.engineExecutable = Path.GetFullPath(engineExecutable);
         this.scale = scale;
         files = new InputFiles(Path.GetDirectoryName(this.engineExecutable)!);
-        style = prompts == "snes" ? PadStyle.Nintendo : PadStyle.Xbox;
+        style = prompts == "snes" ? PadStyle.Nintendo : prompts == "playstation" ? PadStyle.PlayStation : PadStyle.Xbox;
         Text = "Illusion of Gaia · Keys, controllers and shortcuts";
         BackColor = Background; ForeColor = TextColor;
         Font = new Font("Segoe UI", 10 * scale);

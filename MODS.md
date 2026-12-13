@@ -344,6 +344,7 @@ There is no separate Companion menu. Each thing has its own way in:
 | What | How |
 |---|---|
 | Area map | **Start**, wherever the area has a map. Its Back button returns to the game. Where there is no map, Start pauses as it always did. |
+| Where next? hint | On the area map, the **Hint** button (A unless you moved a map control onto it; **H** on the keyboard). The first press gives a gentle nudge, the second a plain answer, the third hides it. Hints only name what you have already heard about. Turn them off with *Where next? hints* on the Mods page. |
 | RetroAchievements | The **RetroAchievements** section of the in-game settings (on or off, sign-in and progress), or the launcher's **RetroAchievements** window. |
 | Save state | **Shift+F1–F10**, or **ZL+R** for slot 1. Saving over a state asks first. |
 | Load state | **F1–F10**, or **ZL+L** for slot 1. Loading asks first. |
@@ -352,7 +353,10 @@ There is no separate Companion menu. Each thing has its own way in:
 Items and Status live on the game's own pause menu (Select), which
 scales to the wide view. Each prompt shows the button bound to that
 action on your controller, or the key name when no controller is
-connected.
+connected. *Button prompts* (in-game settings or the launcher's Input
+page) picks the style: Auto shows SNES letters on an SNES-style pad,
+PlayStation shapes on a DualShock or DualSense, and Xbox letters
+otherwise.
 
 **Dual and Flip Grip.** In the settings, *Companion screen* puts a second
 screen (Items, Status, Map, Saves, Config) beside the running game:
