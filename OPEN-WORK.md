@@ -50,7 +50,7 @@ Mod conflicts (December 12 audit, MODS.md "Mods that don't mix"), still open:
 - Exclusion is enforced at run time, not in the Mods page: ticking Russian
   does not untick Apocalypse there. A shared plugin id would, but players who
   already have two of them on would hit a blocking error; left for a decision.
-- Red Jewel sparkles still show in a randomizer seed (stock spots, wrong items).
+- Red Jewel sparkles: fixed after 0.4.8 (off in a randomizer seed, with a notice).
 - European language packs under Apocalypse Gaia are untested with the real patch.
 - Run and the hotswap modifier both default to X.
 ## 0.4.7 (December 12): Apocalypse Gaia says the wide view is off

@@ -1,7 +1,7 @@
 /*
  * Red Jewel sparkles (trusted plugin "iog.jewel_sparkles").
  *
- * After andrewclunn's Gaia and Time (red-jewels/*.patch.asm, the GaiaLabs
+ * After andrewclunn's Gaia and Time (the red-jewels patch.asm files, the GaiaLabs
  * line of work), done differently: his hack spawns a sparkle actor beside
  * each hidden jewel. Here nothing is added to the game. The host reads which
  * jewels are still to be found and draws a twinkle of light over them in the
@@ -30,6 +30,8 @@
 #include "snes/snes.h"
 
 #include "iog_sparkle.h"
+#include "iog_notice.h"
+#include "iog_randomizer.h"
 
 extern Ppu *g_ppu;
 
@@ -157,7 +159,8 @@ void IogSparkleDraw(uint8_t *dst, size_t pitch, int width, int height, int origi
 
 void IogSparkleNative(void)
 {
-    if (!g_on || !g_snes || !g_ppu || !g_ppu->renderBuffer)
+    /* A randomizer seed puts other items at the stock jewel spots and givers. */
+    if (!g_on || IogRandomizerActive() || !g_snes || !g_ppu || !g_ppu->renderBuffer)
         return;
     const int extra = g_ppu->extraLeftRight;
     const int cam_x = (int16_t)Rd(g_snes->ram, 0x068A), cam_y = (int16_t)Rd(g_snes->ram, 0x068E);
@@ -165,11 +168,18 @@ void IogSparkleNative(void)
                    cam_x - extra, cam_y);
 }
 
-static void Activate(void) { g_on = true; }
+static void Activate(void)
+{
+    g_on = true;
+    if (IogRandomizerActive())
+        IogNoticePush("Red Jewel sparkles are off in a randomizer seed");
+}
 static void Reset(void) { g_on = false; }
-int IogSparkleGet(void) { return g_on; }
+int IogSparkleGet(void) { return g_on && !IogRandomizerActive(); }
 void IogSparkleSet(int on)
 {
+    if (IogRandomizerActive())
+        return;   /* stays off in a seed; the player's choice is kept for the stock game */
     g_on = on != 0;
     snes_mod_runtime_persist_feature_c("iog.enhancements", "jewel_sparkles", on != 0, NULL, NULL);
 }

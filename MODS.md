@@ -217,7 +217,7 @@ the Mods page names what it does not combine with.
 
 | Ticked together | What happens |
 |---|---|
-| Randomizer seed + anything that follows the original game | The seed wins. Off: languages, MSU-1, item stacking, New Game+, GaiaLabs options, Apocalypse Gaia, Russian, Where next? hints, the All Red Jewels cheat, wide view |
+| Randomizer seed + anything that follows the original game | The seed wins. Off: languages, MSU-1, item stacking, New Game+, GaiaLabs options, Apocalypse Gaia, Russian, Where next? hints, Red Jewel sparkles, the All Red Jewels cheat, wide view |
 | Russian + Apocalypse Gaia | Russian wins; two code patches cannot share one ROM |
 | Russian + GaiaLabs options | Russian wins; it rewrites the script the shortcuts and the church edits move |
 | Russian + Language / Retranslation | Russian wins; the Language row and Ctrl+L say why |

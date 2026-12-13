@@ -247,7 +247,7 @@ id = "iog.auto_use"
 [[feature]]
 id = "jewel_sparkles"
 name = "Red Jewel sparkles"
-description = "A twinkle of light marks each hidden Red Jewel you have not found yet, and the people who would give you one. Nothing else changes: the jewels are where they always were. After andrewclunn's Gaia and Time."
+description = "A twinkle of light marks each hidden Red Jewel you have not found yet, and the people who would give you one. Nothing else changes: the jewels are where they always were. Off in a randomizer seed, where those spots hold other items. After andrewclunn's Gaia and Time."
 group = "Gameplay"
 default_enabled = true
 
