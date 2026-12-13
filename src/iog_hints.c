@@ -15,6 +15,8 @@
 
 #ifndef IOG_HINTS_NO_MODS
 int snes_mod_runtime_feature_enabled_c(const char *package, const char *feature);
+#include <stdbool.h>
+bool IogRandomizerActive(void);
 #endif
 
 typedef struct HintEntry {
@@ -149,6 +151,8 @@ int IogHintsEnabled(void)
 #ifdef IOG_HINTS_NO_MODS
     return 1;
 #else
-    return snes_mod_runtime_feature_enabled_c("iog.enhancements", "hints") != 0;
+    /* The table follows the stock story; a randomizer seed shuffles it. */
+    return !IogRandomizerActive() &&
+           snes_mod_runtime_feature_enabled_c("iog.enhancements", "hints") != 0;
 #endif
 }

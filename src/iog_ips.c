@@ -29,7 +29,9 @@
 #include "snes/snes.h"
 #include "iog_ra.h"
 #include "snes_osd.h"
-void SnesRa_SetBlocked(const char *why);   /* snes_ra.h (runner achievements) */
+#include "iog_notice.h"
+void SnesRa_SetBlocked(const char *why);
+bool IogGaiaLabsSkippedForRussian(void);   /* snes_ra.h (runner achievements) */
 
 /* Apply an IPS file to the cartridge image. A patch that writes past the end
  * grows the image (zero-filled, up to 4 MB, as the Russian translation's
@@ -110,24 +112,7 @@ static bool ApplyIps(const char *path, Cart *cart, int *records)
 
 /* The wide view only draws the unpatched game (IogWorldInitialize refuses a
  * changed ROM), so a player who chose Wide view gets the 4:3 picture with a
- * patch on (issue 12). Say so on screen a few seconds into play, after the
- * boot logos and RetroAchievements' own start message. */
-enum { kWideNoticeFirst = 240, kWideNoticeSecond = 540 };
-static int s_wide_notice_frame;   /* 0: no notice; else frames since activation */
-static char s_wide_notice[80];
-static bool s_notice_registered;
-
-static void WideNoticeFrame(void)
-{
-    if (!s_wide_notice_frame) return;
-    int f = ++s_wide_notice_frame;
-    if (f == kWideNoticeFirst)
-        snes_osd_push(s_wide_notice, 5000);
-    else if (f == kWideNoticeSecond) {
-        snes_osd_push("Untick it on the Mods page to get it back", 5000);
-        s_wide_notice_frame = 0;
-    }
-}
+ * patch on (issue 12); a notice says so (iog_notice.c). */
 
 typedef struct PatchMod {
     const char *package, *feature, *name, *shipped_file, *download_hint, *ra_reason;
@@ -147,7 +132,6 @@ bool IogRussianEnabled(void)
 
 static void ActivatePatch(const PatchMod *mod)
 {
-    s_wide_notice_frame = 0;
     char path[1024];
     Cart *cart = g_snes ? g_snes->cart : NULL;
     if (!cart || IogRandomizerActive())
@@ -169,6 +153,10 @@ static void ActivatePatch(const PatchMod *mod)
         if (!probe) {
             fprintf(stderr, "[ips] %s: no patch chosen. %s, then pick it on the "
                             "Mods page, or put it at %s\n", mod->name, mod->download_hint, path);
+            char notice[96];
+            snprintf(notice, sizeof(notice), "%s is ticked but no .ips is chosen",
+                     mod == &kRussian ? "Russian" : "Apocalypse Gaia");
+            IogNoticePush(notice);
             return;
         }
         fclose(probe);
@@ -187,14 +175,14 @@ static void ActivatePatch(const PatchMod *mod)
     fprintf(stderr, "[ips] %s: %d records applied; running the patched code interpreted\n",
             path, records);
     if (IogWorldEnabled() && !IogWorldStockVerified()) {   /* Wide view chosen, now refused */
-        snprintf(s_wide_notice, sizeof(s_wide_notice), "Wide view is off while %s is on",
+        char notice[96];
+        snprintf(notice, sizeof(notice), "Wide view is off while %s is on",
                  mod == &kRussian ? "Russian" : "Apocalypse Gaia");
-        s_wide_notice_frame = 1;
-        if (!s_notice_registered) {
-            s_notice_registered = true;
-            snes_mod_register_frame_callback(WideNoticeFrame);
-        }
+        IogNoticePush(notice);
+        IogNoticePush("Untick it on the Mods page to get it back");
     }
+    if (mod == &kRussian && IogGaiaLabsSkippedForRussian())
+        IogNoticePush("GaiaLabs options are off while Russian is on");
 }
 
 static void ActivateApocalypse(void)
@@ -202,6 +190,7 @@ static void ActivateApocalypse(void)
     /* Two code patches cannot share one ROM: the translation wins. */
     if (IogRussianEnabled()) {
         fprintf(stderr, "[ips] Apocalypse Gaia: off while the Russian translation is on\n");
+        IogNoticePush("Apocalypse Gaia is off while Russian is on");
         return;
     }
     ActivatePatch(&kApocalypse);

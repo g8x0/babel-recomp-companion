@@ -56,7 +56,7 @@ id = "iog.run"
 [[feature]]
 id = "hints"
 name = "Where next? hints"
-description = "Stuck? Open the area map and press the Hint button (H on the keyboard): first a gentle nudge, press again for a plain answer, again to hide it. Hints only name what you have already heard about, and stay hidden until you ask."
+description = "Stuck? Open the area map and press the Hint button (H on the keyboard): first a gentle nudge, press again for a plain answer, again to hide it. Hints only name what you have already heard about, and stay hidden until you ask. Off in a randomizer seed, where the story order is shuffled."
 group = "Gameplay"
 default_enabled = true
 

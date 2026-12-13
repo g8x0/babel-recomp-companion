@@ -13,6 +13,7 @@
 #include "present_filter.h"
 #include "snes_overlay_draw.h"
 #include "snes_settings_menu.h"
+#include "snes_osd.h"
 #include "snes/msu1.h"
 
 #include "iog_i18n.h"
@@ -21,6 +22,7 @@
 #include "iog_map_host.h"
 #include "iog_map_ui.h"
 #include "iog_world_renderer.h"
+bool IogRussianEnabled(void);   /* iog_ips.c */
 #include <stdlib.h>
 #include "desktop/config.h"
 #include "desktop/sdl_compat.h"
@@ -250,7 +252,7 @@ static void LangSet(void *ud, int v)
     const int dir = ((v - start + 4) % 4) == 3 ? -1 : 1;
     for (int n = 0; n < 4 && !IogI18nAvailable(kLangCodes[v]); n++)
         v = (v + dir + 4) % 4;
-    if (!IogI18nAvailable(kLangCodes[v]) || IogRandomizerActive())
+    if (!IogI18nAvailable(kLangCodes[v]) || IogRandomizerActive() || IogRussianEnabled())
         return;
     g_lang_choice = v;
     IogI18nSetLanguage(kLangCodes[v]);
@@ -338,6 +340,9 @@ static void ActJewels(void *ud)
     if (IogInventoryAllRedJewels() >= 0) {
         IogCheatsMarkUsed();
         SnesRa_SetBlocked(IOG_RA_CHEATS);
+    } else if (IogRandomizerActive()) {
+        /* In a seed those flags belong to other items' pickups. */
+        snes_osd_push("All Red Jewels is off in a randomizer seed", 3000);
     }
 }
 

@@ -426,6 +426,10 @@ static void Persist(const char *code)
 
 const char *IogI18nCycle(void)
 {
+    if (IogRussianEnabled())
+        return "Off while the Russian translation is on";
+    if (IogRandomizerActive())
+        return "Off while a randomizer seed is loaded";
     ScanLanguages();
     const char *cur = g_has_pending ? g_pending : IogI18nLanguage();
     if (!strcmp(cur, "original") && IogI18nAvailable("gaia")) {

@@ -65,6 +65,8 @@ int snes_mod_runtime_feature_enabled_c(const char*p,const char*f){(void)p;(void)
 int snes_mod_register_frame_callback(void(*cb)(void)){(void)cb;return 1;}
 void snes_osd_push(const char*text,int ms){(void)text;(void)ms;}
 uint32_t g_cart_map_generation;
+void IogNoticePush(const char*text){(void)text;}
+bool IogGaiaLabsSkippedForRussian(void){return false;}
 int snes_mod_register_activation_plugin(const char*id,SNESModActivationCallback callback){
  CHECK(!strcmp(id,"iog.apocalypse")||!strcmp(id,"iog.russian"));if(!strcmp(id,"iog.apocalypse"))ips_activation=callback;return 1;
 }

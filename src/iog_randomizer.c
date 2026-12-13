@@ -32,6 +32,8 @@
 #include "iog_randomizer.h"
 #include "snes_ra.h"
 #include "iog_ra.h"
+#include "iog_notice.h"
+#include "iog_world_renderer.h"
 
 bool IogRandomizerActive(void)
 {
@@ -65,6 +67,7 @@ static void Activate(void)
     if (!snes_mod_runtime_feature_resource_path_c("iog.randomizer", "randomizer", "seed", path,
                                                   sizeof(path))) {
         fprintf(stderr, "[randomizer] no seed ROM selected\n");
+        IogNoticePush("Randomizer is ticked but no seed ROM is chosen");
         return;
     }
     size_t size = 0;
@@ -90,6 +93,8 @@ static void Activate(void)
     SnesRa_SetBlocked(IOG_RA_RANDOMIZER);
     fprintf(stderr, "[randomizer] playing seed %s (%u KiB), interpreted\n", path,
             (unsigned)(size >> 10));
+    if (IogWorldEnabled())
+        IogNoticePush("Wide view is off while a randomizer seed is loaded");
 }
 
 SNES_MOD_CONSTRUCTOR(register_iog_randomizer)

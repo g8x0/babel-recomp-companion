@@ -201,6 +201,9 @@ int IogInventoryAllRedJewels(void)
 {
     if (!g_snes || !Rd(0x09AA) || (Rd(0x09EC) & 0x6000))
         return -1;
+    /* In a randomizer seed those flags are other items' pickups. */
+    if (IogRandomizerActive())
+        return -1;
     const Cart *cart = g_snes->cart;
     if (!cart || !cart->rom || cart->romImageSize < 0x20000)
         return -1;

@@ -208,6 +208,22 @@ available: the title screens, the borderless epilogue and
 adrift text, plain borders and the
 Portuguese translation.
 
+## Mods that don't mix
+
+Some mods rewrite the same parts of the game. When two are ticked together,
+the one listed first below wins, the other stands down, and the game says so
+on screen a few seconds into play (`src/iog_notice.c`). Each description on
+the Mods page names what it does not combine with.
+
+| Ticked together | What happens |
+|---|---|
+| Randomizer seed + anything that follows the original game | The seed wins. Off: languages, MSU-1, item stacking, New Game+, GaiaLabs options, Apocalypse Gaia, Russian, Where next? hints, the All Red Jewels cheat, wide view |
+| Russian + Apocalypse Gaia | Russian wins; two code patches cannot share one ROM |
+| Russian + GaiaLabs options | Russian wins; it rewrites the script the shortcuts and the church edits move |
+| Russian + Language / Retranslation | Russian wins; the Language row and Ctrl+L say why |
+| Any ROM patch or seed + Wide view | 4:3 picture; the wide view only draws the original game |
+| Russian, Apocalypse or Randomizer ticked with no file chosen | Nothing is applied; the game says which file is missing |
+
 ## Russian translation
 
 The Chief-Net fan translation (version 0.9, by MopoZ, Mefistotel and the

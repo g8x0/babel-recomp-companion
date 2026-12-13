@@ -378,10 +378,22 @@ static void ResidentFrame(void)
     }
 }
 
+bool IogRussianEnabled(void);   /* iog_ips.c */
+static bool g_skipped_for_russian;
+/* The Russian translation rewrites the same script spans the GaiaLabs options
+ * move (Angkor and Kress shortcuts, the laborer, the church); it is applied
+ * after them, so their hash check cannot catch it. They stand down. */
+bool IogGaiaLabsSkippedForRussian(void) { return g_skipped_for_russian; }
+
 static void Apply(void)
 {
     Cart *cart = g_snes ? g_snes->cart : NULL;
     Unapply();
+    if (IogRussianEnabled()) {
+        for (int f = 0; f < kNumFeatures && !g_skipped_for_russian; f++)
+            g_skipped_for_russian = g_wanted[f];
+        return;
+    }
     if (!cart || !cart->rom || cart->type != CART_HIROM || cart->romImageSize != 0x200000 ||
         IogRandomizerActive())
         return;
