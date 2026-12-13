@@ -1,5 +1,14 @@
 # Illusion of Gaia Companion — handoff
 
+> **Scratch compacted (December 13, 2026).** Finished evidence folders under
+> `.local/batch-001/` (`agents`, `native-003`..`native-023`, `visual-fullgame-*`
+> except 002/003, `frozen-*`, `latesweep`, `suites`) are now one verified zip
+> each in `.local/batch-001/archive/<name>.zip`, with the same paths inside.
+> Build output, binaries, raw frame dumps and generated C were removed from
+> them first (rebuildable). Old release zips are only on GitHub Releases now;
+> `dist/` keeps the current one. The active build is `.local/batch-001/sdk-update/build`
+> (effects `sdk-update/ext8`); older `ext3`..`ext6` are gone.
+
 > **November 26, 2026:** the private scratch under `.local` was cut from 141 GB to 5 GB at the owner's request. Most `.local/batch-001/...` evidence paths named below no longer exist. `OPEN-WORK.md` ("Scratch cleanup") lists what was kept and why. The same day the repository dropped the Codex process files: the per-batch logs (`docs/NATIVE-*`, `docs/FRAMEWORK-*`, `docs/VISUAL-FULLGAME-*` and a few others), the cleanup scripts and `.cmd` files, and `contributions/`. They remain in the git history; links to them below no longer resolve.
 
 > **December 1, 2026:** the local achievement system (`src/companion_achievements/`, its browser, launcher page and `docs/ACHIEVEMENTS-INTEGRATION.md`) was removed; achievements are now RetroAchievements, Casual only ([guide](docs/RETROACHIEVEMENTS.md), vendor deltas under "Local deltas to the vendored runner for RetroAchievements" below). Older sections that describe the local system, its audit and `IOG_ACHIEVEMENT_TEST_INPUT` are history.
