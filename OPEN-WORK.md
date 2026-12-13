@@ -1,7 +1,7 @@
 # Open work
 
 What is still to do, and what was not fixed or not tested, as of December 1,
-2026 (release `v0.4.7`; later sections are dated by the beta
+2026 (release `v0.4.8`; later sections are dated by the beta
 they describe, and a later entry supersedes an earlier one on the same
 point). Read `HANDOFF.md` for
 how things are built and where the evidence lives; this file is only the list.
@@ -14,7 +14,7 @@ Play by a person is handled by testers the owner recruits (decided November
 27); it is no longer listed as a gap. What needs physical hardware (a real
 controller, real display scaling) says so, with a short checklist for testers.
 
-## Next (unreleased): PlayStation prompts and "Where next?" hints
+## 0.4.8 (December 12): PlayStation prompts, "Where next?" hints, Russian, mod conflicts
 
 - Issue 13: a PlayStation prompt style (cross, circle, square, triangle in
   their colours; L1/R1, SHARE, OPTIONS). Auto picks it for SDL's PS3/PS4/PS5
