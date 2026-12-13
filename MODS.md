@@ -208,6 +208,25 @@ available: the title screens, the borderless epilogue and
 adrift text, plain borders and the
 Portuguese translation.
 
+## Russian translation
+
+The Chief-Net fan translation (version 0.9, by MopoZ, Mefistotel and the
+Chief-Net group) puts the whole game in Russian. It is **not distributed with
+this project**: download it from
+http://chief-net.ru/index.php?option=com_content&task=view&id=682&Itemid=40,
+unpack the `.rar` and choose `Illusion of Gaia 0.9.ips` (for the US ROM
+without header) as **Russian translation patch** after ticking **Russian
+translation -> Russian translation (Chief-Net)** on the Mods page.
+
+It is applied in memory like Apocalypse Gaia (`src/iog_ips.c`; the loader
+grows the ROM to the patch's 2.5 MB) and runs fully interpreted. While it is
+on: no wide view (with an on-screen notice), Apocalypse Gaia is skipped (two
+code patches cannot share one ROM), the Language choice and Ctrl+L are off
+(the translation's text layout is not the US script), RetroAchievements
+pause, and the Companion's own screens stay in English (their font has no
+Cyrillic). Tested headlessly through the intro, the title and the opening
+lesson.
+
 ## Apocalypse Gaia
 
 The Apocalypse Gaia patch restores the unfinished final boss, fought after

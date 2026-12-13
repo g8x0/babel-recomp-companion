@@ -61,8 +61,12 @@ void sha256_compute(const uint8_t*p,size_t n,uint8_t hash[32]){
 void interp_bridge_set_interpret_all(int enabled){interpreted=enabled;interpret_all_calls++;}
 static const char *ra_blocked;
 void SnesRa_SetBlocked(const char*why){ra_blocked=why;}
+int snes_mod_runtime_feature_enabled_c(const char*p,const char*f){(void)p;(void)f;return 0;}
+int snes_mod_register_frame_callback(void(*cb)(void)){(void)cb;return 1;}
+void snes_osd_push(const char*text,int ms){(void)text;(void)ms;}
+uint32_t g_cart_map_generation;
 int snes_mod_register_activation_plugin(const char*id,SNESModActivationCallback callback){
- CHECK(!strcmp(id,"iog.apocalypse"));ips_activation=callback;return 1;
+ CHECK(!strcmp(id,"iog.apocalypse")||!strcmp(id,"iog.russian"));if(!strcmp(id,"iog.apocalypse"))ips_activation=callback;return 1;
 }
 int snes_mod_runtime_feature_resource_path_c(const char*package,const char*feature,const char*resource,char*out,uint32_t cap){
  CHECK(!strcmp(package,"iog.apocalypse")&&!strcmp(feature,"apocalypse_gaia")&&!strcmp(resource,"patch"));
@@ -2142,7 +2146,8 @@ static void projected_source_row_seam(void){
 static void late_ips_identity(const char*base){
  char path[4096];CHECK(snprintf(path,sizeof(path),"%s.synthetic.ips",base)>0);
  const uint8_t valid[]={'P','A','T','C','H',0,0,0,0,1,1,'E','O','F'};
- const uint8_t invalid[]={'P','A','T','C','H',0,0,0,0,1,1,0x20,0,0,0,1,2,'E','O','F'};
+ /* The second record lands past the 4 MB growth limit. */
+ const uint8_t invalid[]={'P','A','T','C','H',0,0,0,0,1,1,0x50,0,0,0,1,2,'E','O','F'};
  FILE*f=fopen(path,"wb");CHECK(f&&fwrite(valid,1,sizeof(valid),f)==sizeof(valid));fclose(f);
  fixture();IogWorldInitialize();CHECK(s.stock&&identity_hashes==1);publication();CHECK(s.active&&s.pending&&s.composed);
  CHECK(ips_activation!=NULL);ips_path=path;ips_activation();

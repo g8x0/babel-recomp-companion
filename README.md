@@ -199,6 +199,34 @@ instead. While you play, **Ctrl+L** switches language, and the **Language** row
 of the in-game settings (Esc) changes it too. Lines the European release does
 not have stay in English.
 
+### Playing in Russian (Русский)
+
+The Chief-Net fan translation (version 0.9, by MopoZ, Mefistotel and the
+Chief-Net group) plays the whole game in Russian: dialogue, menus, the intro
+and the credits. It is not included; download it from its authors:
+
+1. Open the [Chief-Net Illusion of Gaia page](http://chief-net.ru/index.php?option=com_content&task=view&id=682&Itemid=40)
+   and download the patch (*Патч: версия 0.9 скачать*). Unpack the `.rar`
+   (7-Zip, WinRAR, or Windows 11's own *Extract all*).
+2. On the launcher's **Game** page, set **When you press Play** to **Open the
+   setup screen** and press **Play**. On the setup screen's **Mods** page, tick **Russian
+   translation -> Russian translation (Chief-Net)** and choose the file
+   `Illusion of Gaia 0.9.ips` as **Russian translation patch**.
+3. Start the game from the setup screen. Afterwards you can set **When you
+   press Play** back to **Start the game**; the translation stays on.
+
+The patch is applied in memory; your ROM file is never changed. While it is on:
+
+- the picture is the original 4:3 (the wide view only works with the
+  unpatched game), and the game says so on screen if you chose Wide view;
+- the game runs fully in the interpreter, as the translation rewrites game code;
+- Apocalypse Gaia and the Language choice are off, because they change the
+  same parts of the game;
+- RetroAchievements pause, since it is not the game the set was made for;
+- the Companion's own screens (the area map, the settings) stay in English.
+
+Untick it to go back to English with all of the above.
+
 ### Updating
 
 Builds from 0.2.0-beta.22 on update themselves; from beta 21 or earlier, download

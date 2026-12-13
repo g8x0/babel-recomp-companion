@@ -381,10 +381,12 @@ static void SwitchNow(const char *code)
     Apply(p);
 }
 
+bool IogRussianEnabled(void);   /* iog_ips.c */
+
 int IogI18nSetLanguage(const char *code)
 {
-    if (IogRandomizerActive())
-        return 0;   /* the seed's text is not the stock layout */
+    if (IogRandomizerActive() || IogRussianEnabled())
+        return 0;   /* the seed's (or the translation's) text is not the stock layout */
     snprintf(g_pending, sizeof(g_pending), "%s", code && *code ? code : "original");
     g_has_pending = 1;
     return 1;
@@ -496,13 +498,13 @@ void IogI18nFrame(void)
                 snes_frame_counter, TextActive() ? "active: deferred" : "idle");
         IogI18nSetLanguage(test_code);
     }
-    if (g_has_pending && !TextActive())
+    if (g_has_pending && !TextActive() && !IogRussianEnabled())
         SwitchNow(g_pending);
 }
 
 void IogI18nInit(void)
 {
-    if (IogRandomizerActive())
+    if (IogRandomizerActive() || IogRussianEnabled())
         return;
     const char *env = getenv("IOG_LANG");
     char code[16] = "";

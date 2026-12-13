@@ -1,0 +1,33 @@
+format_version = 1
+id = "iog.russian"
+version = "1.0.0"
+name = "Russian translation"
+author = "mr0ta (patch support); Russian translation by MopoZ, Mefistotel and the Chief-Net group (chief-net.ru)"
+description = "Play in Russian with the Chief-Net fan translation (version 0.9). Download it from chief-net.ru (Illusion of Gaia, under Translations / SNES), unpack the .rar and choose the file Illusion of Gaia 0.9.ips below. Applied in memory; your ROM file is never changed."
+license = "PolyForm-Noncommercial-1.0.0"
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "illusionofgaiausa-usa"
+rom_sha256 = "32adc048fd89228a4310c03df243e83de7d436cdb2460b4cc83ade20d359b2bd"
+
+[[feature]]
+id = "russian"
+name = "Russian translation (Chief-Net)"
+description = "The whole game in Russian: dialogue, menus, intro and credits from the Chief-Net translation. While it is on there is no wide view (the original 4:3 picture), Apocalypse Gaia and the Language choice are off, RetroAchievements pause, and the game runs fully interpreted. The Companion's own menus and map stay in English."
+group = "Language"
+default_enabled = false
+
+[[resource]]
+feature = "russian"
+id = "patch"
+label = "Russian translation patch (.ips)"
+description = "Illusion of Gaia 0.9.ips from the Chief-Net release, for Illusion of Gaia (US), without header. Not distributed with this project."
+file_patterns = "*.ips"
+file_description = "IPS patch"
+required = false
+
+[[plugin]]
+feature = "russian"
+id = "iog.russian"

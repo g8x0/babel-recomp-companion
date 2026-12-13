@@ -19,6 +19,7 @@
 #define IOG_RA_RANDOMIZER "a randomizer seed is loaded"
 #define IOG_RA_NGPLUS     "New Game+ is on"
 #define IOG_RA_APOCALYPSE "Apocalypse Gaia is on"
+#define IOG_RA_RUSSIAN    "the Russian translation is on"
 #define IOG_RA_EURO_TEXT  "a European language ROM is in use (Illusion of Time)"
 
 /* A GaiaLabs gameplay option that changes what the RetroAchievements set

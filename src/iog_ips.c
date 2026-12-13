@@ -109,49 +109,66 @@ static bool ApplyIps(const char *path, Cart *cart, int *records)
 }
 
 /* The wide view only draws the unpatched game (IogWorldInitialize refuses a
- * changed ROM), so a player who chose Wide view gets the 4:3 picture with
- * the boss on (issue 12). Say so on screen a few seconds into play, after
- * the boot logos and RetroAchievements' own start message. */
+ * changed ROM), so a player who chose Wide view gets the 4:3 picture with a
+ * patch on (issue 12). Say so on screen a few seconds into play, after the
+ * boot logos and RetroAchievements' own start message. */
 enum { kWideNoticeFirst = 240, kWideNoticeSecond = 540 };
 static int s_wide_notice_frame;   /* 0: no notice; else frames since activation */
+static char s_wide_notice[80];
+static bool s_notice_registered;
 
 static void WideNoticeFrame(void)
 {
     if (!s_wide_notice_frame) return;
     int f = ++s_wide_notice_frame;
     if (f == kWideNoticeFirst)
-        snes_osd_push("Wide view is off while Apocalypse Gaia is on", 5000);
+        snes_osd_push(s_wide_notice, 5000);
     else if (f == kWideNoticeSecond) {
         snes_osd_push("Untick it on the Mods page to get it back", 5000);
         s_wide_notice_frame = 0;
     }
 }
 
-static void ActivateApocalypse(void)
+typedef struct PatchMod {
+    const char *package, *feature, *name, *shipped_file, *download_hint, *ra_reason;
+} PatchMod;
+
+static const PatchMod kApocalypse = {
+    "iog.apocalypse", "apocalypse_gaia", "Apocalypse Gaia", "IOG_ApocalypseGaia_12.ips",
+    "Download IOG_ApocalypseGaia .ips (IOGR community)", IOG_RA_APOCALYPSE};
+static const PatchMod kRussian = {
+    "iog.russian", "russian", "the Russian translation", "Illusion of Gaia 0.9.ips",
+    "Download the Chief-Net Russian translation (chief-net.ru) and unpack its .rar", IOG_RA_RUSSIAN};
+
+bool IogRussianEnabled(void)
+{
+    return snes_mod_runtime_feature_enabled_c(kRussian.package, kRussian.feature) > 0;
+}
+
+static void ActivatePatch(const PatchMod *mod)
 {
     s_wide_notice_frame = 0;
     char path[1024];
     Cart *cart = g_snes ? g_snes->cart : NULL;
     if (!cart || IogRandomizerActive())
         return;   /* IoGR seeds carry their own (optional) Apocalypse Gaia */
-    /* A file the player chose, else the one shipped in the package. */
     /* Headless checks: IOG_IPS_PATCH names any IPS to run in its place. */
     const char *forced = getenv("IOG_IPS_PATCH");
     if (forced && *forced)
         snprintf(path, sizeof(path), "%s", forced);
-    else if (!snes_mod_runtime_feature_resource_path_c("iog.apocalypse", "apocalypse_gaia", "patch",
-                                                  path, sizeof(path))) {
+    else if (!snes_mod_runtime_feature_resource_path_c(mod->package, mod->feature, "patch",
+                                                       path, sizeof(path))) {
+        /* A file the player chose, else one dropped in the package's patch/. */
         char root[900];
-        if (!snes_mod_runtime_package_root_c("iog.apocalypse", NULL, root, sizeof(root))) {
-            fprintf(stderr, "[ips] Apocalypse Gaia: package not found\n");
+        if (!snes_mod_runtime_package_root_c(mod->package, NULL, root, sizeof(root))) {
+            fprintf(stderr, "[ips] %s: package not found\n", mod->name);
             return;
         }
-        snprintf(path, sizeof(path), "%s/patch/IOG_ApocalypseGaia_12.ips", root);
+        snprintf(path, sizeof(path), "%s/patch/%s", root, mod->shipped_file);
         FILE *probe = fopen(path, "rb");
         if (!probe) {
-            fprintf(stderr, "[ips] Apocalypse Gaia: no patch chosen. Download "
-                            "IOG_ApocalypseGaia .ips (IOGR community) and pick it on the "
-                            "Mods page, or put it at %s\n", path);
+            fprintf(stderr, "[ips] %s: no patch chosen. %s, then pick it on the "
+                            "Mods page, or put it at %s\n", mod->name, mod->download_hint, path);
             return;
         }
         fclose(probe);
@@ -162,7 +179,7 @@ static void ActivateApocalypse(void)
         return;
     }
     interp_bridge_set_interpret_all(1);
-    SnesRa_SetBlocked(IOG_RA_APOCALYPSE);   /* not the game the set was written for */
+    SnesRa_SetBlocked(mod->ra_reason);   /* not the game the set was written for */
     /* Activation runs after GameInitialize verified the original image.
      * Revalidate the now-patched cartridge and discard pending pictures;
      * stock-only visual metadata must not survive a successful late patch. */
@@ -170,12 +187,30 @@ static void ActivateApocalypse(void)
     fprintf(stderr, "[ips] %s: %d records applied; running the patched code interpreted\n",
             path, records);
     if (IogWorldEnabled() && !IogWorldStockVerified()) {   /* Wide view chosen, now refused */
+        snprintf(s_wide_notice, sizeof(s_wide_notice), "Wide view is off while %s is on",
+                 mod == &kRussian ? "Russian" : "Apocalypse Gaia");
         s_wide_notice_frame = 1;
-        snes_mod_register_frame_callback(WideNoticeFrame);
+        if (!s_notice_registered) {
+            s_notice_registered = true;
+            snes_mod_register_frame_callback(WideNoticeFrame);
+        }
     }
 }
+
+static void ActivateApocalypse(void)
+{
+    /* Two code patches cannot share one ROM: the translation wins. */
+    if (IogRussianEnabled()) {
+        fprintf(stderr, "[ips] Apocalypse Gaia: off while the Russian translation is on\n");
+        return;
+    }
+    ActivatePatch(&kApocalypse);
+}
+
+static void ActivateRussian(void) { ActivatePatch(&kRussian); }
 
 SNES_MOD_CONSTRUCTOR(register_iog_ips)
 {
     snes_mod_register_activation_plugin("iog.apocalypse", ActivateApocalypse);
+    snes_mod_register_activation_plugin("iog.russian", ActivateRussian);
 }
