@@ -1,7 +1,7 @@
 # Open work
 
 What is still to do, and what was not fixed or not tested, as of December 1,
-2026 (release `v0.4.8`; later sections are dated by the beta
+2026 (release `v0.4.9`; later sections are dated by the beta
 they describe, and a later entry supersedes an earlier one on the same
 point). Read `HANDOFF.md` for
 how things are built and where the evidence lives; this file is only the list.
@@ -13,6 +13,14 @@ played it.
 Play by a person is handled by testers the owner recruits (decided November
 27); it is no longer listed as a gap. What needs physical hardware (a real
 controller, real display scaling) says so, with a short checklist for testers.
+
+## 0.4.9 (December 13): Red Jewel sparkles off in randomizer seeds
+
+- A seed holds other items at the stock jewel spots and givers, so the
+  sparkles marked the wrong things. They no longer draw while a seed is
+  loaded, the in-game toggle reads off, and a notice says why
+  (`src/iog_sparkle.c`). Checked headlessly with the stock ROM as a stand-in
+  seed; not seen on a screen that has a jewel.
 
 ## 0.4.8 (December 12): PlayStation prompts, "Where next?" hints, Russian, mod conflicts
 
@@ -50,7 +58,7 @@ Mod conflicts (December 12 audit, MODS.md "Mods that don't mix"), still open:
 - Exclusion is enforced at run time, not in the Mods page: ticking Russian
   does not untick Apocalypse there. A shared plugin id would, but players who
   already have two of them on would hit a blocking error; left for a decision.
-- Red Jewel sparkles: fixed after 0.4.8 (off in a randomizer seed, with a notice).
+- Red Jewel sparkles: fixed in 0.4.9 (off in a randomizer seed, with a notice).
 - European language packs under Apocalypse Gaia are untested with the real patch.
 - Run and the hotswap modifier both default to X.
 ## 0.4.7 (December 12): Apocalypse Gaia says the wide view is off
