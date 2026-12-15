@@ -1,5 +1,16 @@
 # Illusion of Gaia Companion — handoff
 
+> **Releasing (December 15, 2026).** One command on the owner's machine:
+> `python scripts/release.py <X.Y.Z> notes.md` (notes.md = the "New in" bullets;
+> `--dry-run` stops before commit/push/release). It bumps VERSION and README,
+> builds, tests, packages and smoke-tests the Windows zip, commits, pushes and
+> publishes the release, then runs `.local/release-hooks/after-release.sh` (the
+> showcase button; private, ignored). Publishing starts `platforms.yml`, which
+> builds Linux and ONE universal Mac build on the Intel runner (packaged as both
+> `macos-arm64` and `macos-x86_64`) and attaches them itself. No Apple Silicon
+> runner is used any more: they never started on Dec 1, 13 and 15.
+> `publish-platforms.yml` is only a manual fallback.
+>
 > **Scratch compacted (December 13, 2026).** Finished evidence folders under
 > `.local/batch-001/` (`agents`, `native-003`..`native-023` except `native-021` (the build reads its WRAM effects), `visual-fullgame-*`
 > except 002/003, `frozen-*`, `latesweep`, `suites`) are now one verified zip
