@@ -12,7 +12,7 @@
 > `publish-platforms.yml` is only a manual fallback.
 >
 > **Scratch compacted (December 13, 2026).** Finished evidence folders under
-> `.local/batch-001/` (`agents`, `native-003`..`native-023` except `native-021` (the build reads its WRAM effects), `visual-fullgame-*`
+> `.local/batch-001/` (`agents` until December 15, then deleted as no longer needed; `native-003`..`native-023` except `native-021` (the build reads its WRAM effects), `visual-fullgame-*`
 > except 002/003, `frozen-*`, `latesweep`, `suites`) are now one verified zip
 > each in `.local/batch-001/archive/<name>.zip`, with the same paths inside.
 > Build output, binaries, raw frame dumps and generated C were removed from
