@@ -1,3 +1,6 @@
+# Manual fallback: platforms.yml now attaches its packages itself when a
+# release is published. Use this only to attach a run started by hand.
+#
 # Attach the Linux and macOS packages of one successful "Linux and macOS" run
 # to an existing release. Manual only; it never creates, edits or publishes a
 # release, and it never uploads a Windows file: the Windows zip the launcher
@@ -54,10 +57,15 @@ jobs:
           jq -e 'any(.jobs[]; .name == "gaialabs" and .conclusion == "success")' run.json > /dev/null || { echo "::error::the GaiaLabs data job did not succeed"; exit 1; }
           # Publish each platform whose own job succeeded (GitHub can leave a
           # job unstarted for want of a runner); a later run adds the rest.
-          tags=$(jq -r '.jobs[] | select(.conclusion == "success") | .name | select(startswith("desktop (")) | split(", ")[1] | rtrimstr(")")' run.json | sort -u | xargs)
+          # Job names are "desktop (<os>, <artifact>, <package tags>[, <arch>])":
+          # one artifact per job (the Mac one holds both Mac packages).
+          jobs=$(jq -r '.jobs[] | select(.conclusion == "success") | .name | select(startswith("desktop (")) | ltrimstr("desktop (") | rtrimstr(")")' run.json)
+          artifacts=$(echo "$jobs" | awk -F', ' 'NF{print $2}' | sort -u | xargs)
+          tags=$(echo "$jobs" | awk -F', ' 'NF{print $3}' | xargs -n1 | sort -u | xargs)
           [ -n "${tags// /}" ] || { echo "::error::no platform job succeeded"; exit 1; }
           echo "Platforms to publish: $tags"
           echo "tags=$tags" >> "$GITHUB_OUTPUT"
+          echo "artifacts=$artifacts" >> "$GITHUB_OUTPUT"
           tag_sha=$(gh api "repos/$GH_REPO/commits/$RELEASE_TAG" --jq .sha)
           run_sha=$(jq -r .headSha run.json)
           if [ "$tag_sha" != "$run_sha" ]; then
@@ -79,11 +87,12 @@ jobs:
         env:
           VERSION: ${{ steps.check.outputs.version }}
           TAGS: ${{ steps.check.outputs.tags }}
+          ARTIFACTS: ${{ steps.check.outputs.artifacts }}
         run: |
           set -euo pipefail
           [ "$(tr -d '[:space:]' < VERSION)" = "$VERSION" ] || { echo "::error::VERSION file differs from the tag"; exit 1; }
-          for tag in $TAGS; do
-            gh run download "$BUILD_RUN" -n "babel-recomp-$VERSION-$tag" -D packages
+          for artifact in $ARTIFACTS; do
+            gh run download "$BUILD_RUN" -n "babel-recomp-$VERSION-$artifact" -D packages
           done
           mapfile -t files < <(find packages -type f | sort)
           # One archive per platform with its .sha256: .tar.gz (Linux, and

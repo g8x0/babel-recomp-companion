@@ -1,22 +1,31 @@
 # Linux and macOS packages: interpreter-only builds, tested on the runners.
 #
-# Manual only. Nothing here publishes: a successful run's packages go to a
-# release through publish-platforms.yml, a separate manual step.
+# Publishing a release on GitHub (done by hand, with the Windows zip from the
+# owner's machine) runs this and attaches the Linux and macOS packages to that
+# release when every check passes. Nothing here creates or publishes a
+# release, and pushing a tag does nothing. A manual run builds and checks
+# without attaching (give gaialabs_release to include the GaiaLabs data).
 #
 # The game runs from the player's own ROM in the interpreter, so these builds
 # hold no ROM-derived code and no runner ever sees a ROM. They use the game's
 # built-in launcher (ROM picker, settings, mods); the Windows Companion
 # launcher is Windows-only.
 #
+# One universal Mac build (Apple Silicon and Intel in one executable) is made
+# on the Intel runner and packaged under both Mac names RecompLauncher looks
+# for. Apple Silicon runners repeatedly never started (Dec 1, 13 and 15, 2026),
+# and the Intel one always did. The runner checks the Intel half by running it;
+# the Apple Silicon half is the same source compiled for arm64.
+#
 # GaiaLabs data (the Retranslation dialogue pack, world-map collision and
-# options data) is generated on the owner's machine for the Windows release.
-# Give `gaialabs_release` (the release tag, v<VERSION>) to take those three
-# platform-independent files from that release's Windows zip, checked against
-# its .sha256 and GitHub's asset digest. Without it the packages are built
-# without them, and publish-platforms.yml refuses to publish them.
+# options data) is generated on the owner's machine for the Windows release
+# and taken from that release's Windows zip, checked against its .sha256 and
+# GitHub's asset digest.
 name: Linux and macOS
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       gaialabs_release:
@@ -28,18 +37,20 @@ on:
 permissions:
   contents: read
 
+env:
+  RELEASE_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.gaialabs_release }}
+
 concurrency:
   group: platforms-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   gaialabs:
-    if: inputs.gaialabs_release != ''
+    if: ${{ (github.event_name == 'release' && github.event.release.tag_name || inputs.gaialabs_release) != '' }}
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      RELEASE_TAG: ${{ inputs.gaialabs_release }}
     steps:
       - uses: actions/checkout@v4
       - name: Take the GaiaLabs data from the same version's Windows release
@@ -89,12 +100,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-24.04,   tag: linux-x86_64 }
-          # macos-26: three macos-15 arm64 jobs on Dec 1, 2026 never got a runner.
-          # macos-latest: macos-26 jobs never got a runner three times on Dec 13, 2026;
-          # macos-latest (Apple Silicon) built 0.4.9 first try.
-          - { os: macos-latest,   tag: macos-arm64,  arch: arm64 }
-          - { os: macos-15-intel, tag: macos-x86_64, arch: x86_64 }
+          - { os: ubuntu-24.04,   name: linux, tags: linux-x86_64 }
+          - { os: macos-15-intel, name: macos, tags: macos-arm64 macos-x86_64, arch: 'arm64;x86_64' }
     runs-on: ${{ matrix.os }}
     env:
       # std::filesystem needs 10.15; 12.0 matches EarthBound Companion and
@@ -134,7 +141,7 @@ jobs:
             args+=(-DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
                    "-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc")
           else
-            args+=(-DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }}
+            args+=("-DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }}"
                    -DCMAKE_OSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET)
           fi
           cmake "${args[@]}"
@@ -157,7 +164,10 @@ jobs:
             if otool -L build/babel-recomp | tail -n +2 | awk '{print $1}' | grep -Ev '^/usr/lib/|^/System/Library/'; then
               echo "::error::the executable links a library players do not have"; exit 1
             fi
-            lipo -archs build/babel-recomp | grep -qx '${{ matrix.arch }}'
+            archs=$(lipo -archs build/babel-recomp); echo "Architectures: $archs"
+            for a in arm64 x86_64; do
+              echo " $archs " | grep -q " $a " || { echo "::error::no $a in the universal executable"; exit 1; }
+            done
             otool -l build/babel-recomp | grep -A4 LC_BUILD_VERSION
             # Ad-hoc signature: required to run on Apple Silicon at all, and
             # what Gatekeeper's "Open Anyway" approves. No Developer ID.
@@ -174,7 +184,9 @@ jobs:
         run: |
           extra=()
           if [ -d gaialabs ]; then extra=(--gaialabs gaialabs); fi
-          python scripts/package_release.py build ${{ matrix.tag }} "${extra[@]}"
+          for tag in ${{ matrix.tags }}; do
+            python scripts/package_release.py build "$tag" "${extra[@]}"
+          done
       - name: Packaging tests
         working-directory: scripts
         run: python test_package_release.py
@@ -189,17 +201,17 @@ jobs:
             LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x800x24' \
               python scripts/check_platform_package.py dist/*.tar.gz --gui "${extra[@]}"
           else
-            python scripts/check_platform_package.py dist/*.zip "${extra[@]}"
+            for z in dist/*.zip; do python scripts/check_platform_package.py "$z" "${extra[@]}"; done
           fi
       - name: Open the launcher window (macOS runner display; informational)
         if: runner.os == 'macOS'
         continue-on-error: true
-        run: python scripts/check_platform_package.py dist/*.zip --gui
+        run: python scripts/check_platform_package.py "$(ls dist/*.zip | head -1)" --gui
       - uses: actions/upload-artifact@v4
         with:
-          # Named exactly like the release asset; publish-platforms.yml
-          # downloads these names.
-          name: babel-recomp-${{ steps.version.outputs.version }}-${{ matrix.tag }}
+          # The attach job and publish-platforms.yml (manual fallback) take
+          # every artifact named babel-recomp-<version>-*.
+          name: babel-recomp-${{ steps.version.outputs.version }}-${{ matrix.name }}
           path: |
             dist/*.tar.gz
             dist/*.tar.gz.sha256
@@ -207,3 +219,68 @@ jobs:
             dist/*.zip.sha256
           if-no-files-found: error
           retention-days: 30
+
+  # A published release gets its Linux and macOS packages here, after both
+  # build jobs and the GaiaLabs data succeeded. Every file is re-checked
+  # against its .sha256; an asset already on the release must be identical.
+  attach:
+    needs: [gaialabs, desktop]
+    if: ${{ github.event_name == 'release' && needs.gaialabs.result == 'success' && needs.desktop.result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        shell: bash
+        run: echo "version=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: babel-recomp-${{ steps.version.outputs.version }}-*
+          path: packages
+          merge-multiple: true
+      - name: Check the packages
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          [ "$RELEASE_TAG" = "v$VERSION" ] || { echo "::error::release $RELEASE_TAG is not v$VERSION"; exit 1; }
+          cd packages
+          ls -l
+          for tag in linux-x86_64 macos-arm64 macos-x86_64; do
+            f=$(ls "babel-recomp-$VERSION-$tag".zip "babel-recomp-$VERSION-$tag".tar.gz 2>/dev/null | head -1)
+            [ -n "$f" ] || { echo "::error::missing $tag package"; exit 1; }
+            sha256sum -c "$f.sha256"
+            python3 ../scripts/check_platform_package.py "$f" --layout-only --require-gaialabs
+          done
+      - name: Attach to the release
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - packages/* <<'PY'
+          import hashlib, json, os, pathlib, subprocess, sys
+          repo, tag = os.environ["GH_REPO"], os.environ["RELEASE_TAG"]
+          release_id = json.loads(subprocess.check_output(
+              ["gh", "release", "view", tag, "--json", "databaseId"]))["databaseId"]
+          def assets():
+              release = json.loads(subprocess.check_output(
+                  ["gh", "api", f"repos/{repo}/releases/{release_id}"]))
+              return {a["name"]: a for a in release["assets"]}
+          uploaded = assets()
+          for name in sorted(sys.argv[1:]):
+              path = pathlib.Path(name)
+              if "windows" in path.name:
+                  raise SystemExit(f"refusing to upload a Windows file: {path.name}")
+              digest = "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+              if path.name not in uploaded:
+                  subprocess.run(["gh", "release", "upload", tag, str(path)], check=True)
+                  uploaded = assets()
+              asset = uploaded[path.name]
+              if asset["size"] != path.stat().st_size or asset.get("digest") != digest:
+                  raise SystemExit(f"release already has a different {path.name}")
+              print(json.dumps(dict(name=path.name, size=asset["size"], digest=digest)))
+          PY
