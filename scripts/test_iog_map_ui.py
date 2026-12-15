@@ -90,6 +90,16 @@ static void controls_pane(void){
  C(!IogMapUiDrawControls(dst,n,pitch,w,h,dst,0,true,true));
  C(!IogMapUiDrawControls(dst+1,n-1,pitch,w,h,bindings,0,true,true));
  C(!memcmp(old,dst,n));free(old);free(storage);
+ /* Issue 13: with a PlayStation pad the pane shows its buttons, not SNES letters. */
+ {unsigned char *a=calloc(1,n),*b=calloc(1,n);C(a&&b);uint8_t bd[5]={5,4,3,2,1};
+  IogMapUiPrompt pad[6],back;memset(pad,0,sizeof(pad));memset(&back,0,sizeof(back));
+  for(int k=0;k<6;k++)C(IogMapUiPadGlyph(k,IOG_PAD_STYLE_PLAYSTATION,pad[k].glyph,&pad[k].color));
+  back=pad[1];
+  C(IogMapUiDrawControls(a,n,pitch,w,h,bd,1,false,true));
+  C(IogMapUiDrawControlsPad(b,n,pitch,w,h,bd,1,false,true,NULL,NULL)&&!memcmp(a,b,n)); /* NULL pad: unchanged */
+  C(IogMapUiDrawControlsPad(b,n,pitch,w,h,bd,1,false,true,pad,&back)&&memcmp(a,b,n));
+  const char *pic=getenv("IOG_CONTROLS_PPM");if(pic&&*pic)ppm(pic,b,w,h,pitch);
+  free(a);free(b);}
 }
 static void marker_legends(void){
  unsigned w=598,h=336;size_t bytes=w*h*4;

@@ -88,6 +88,13 @@ bool IogMapUiPlayStationName(const char *name);
 bool IogMapUiDrawControls(uint8_t *bgra,size_t bytes,size_t pitch,
     unsigned width,unsigned height,const uint8_t bindings[5],
     unsigned selected,bool radar,bool persistent);
+/* The same pane with the player's controller buttons: pad[0..5] is the glyph
+ * for SNES A B X Y L R and back the one that leaves the pane (both from
+ * IogMapHostPrompt). NULL pad draws the SNES letters. */
+bool IogMapUiDrawControlsPad(uint8_t *bgra,size_t bytes,size_t pitch,
+    unsigned width,unsigned height,const uint8_t bindings[5],
+    unsigned selected,bool radar,bool persistent,
+    const IogMapUiPrompt pad[6],const IogMapUiPrompt *back);
 /* Edges are supplied by the host. Full-map activation belongs to its paused
  * Companion page, never an unpaused guest hotkey. No guest input or time is
  * consumed here; the host owns modal capture and speculative-frame guards. */

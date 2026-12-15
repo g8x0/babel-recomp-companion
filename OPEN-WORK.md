@@ -59,6 +59,9 @@ Mod conflicts (December 12 audit, MODS.md "Mods that don't mix"), still open:
   does not untick Apocalypse there. A shared plugin id would, but players who
   already have two of them on would hit a blocking error; left for a decision.
 - Red Jewel sparkles: fixed in 0.4.9 (off in a randomizer seed, with a notice).
+- Issue 13 follow-up (after 0.4.9): the Map Controls pane (Select on the map) showed SNES
+  letters with any pad; it now draws the controller's own buttons. ROM-free picture
+  checked; the save-select "A Button - Enter" box is the game's own text and stays.
 - European language packs under Apocalypse Gaia are untested with the real patch.
 - Run and the hotswap modifier both default to X.
 ## 0.4.7 (December 12): Apocalypse Gaia says the wide view is off

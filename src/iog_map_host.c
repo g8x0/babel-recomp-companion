@@ -636,8 +636,16 @@ int IogMapHostImage(const uint32_t **pixels,int *w,int *h)
         /* The bindings pane is text only: drawn once at 1x, then doubled. */
         const int lw=canvas_w/canvas_scale,lh=canvas_h/canvas_scale;
         uint8_t bindings[5];for(unsigned n=0;n<5;n++)bindings[n]=(uint8_t)controls[n];
-        drawn=IogMapUiDrawControls((uint8_t*)controls_canvas,sizeof(controls_canvas),(size_t)lw*4,
-            (unsigned)lw,(unsigned)lh,bindings,controls_row,ui.radar,preferences_saved);
+        /* With a controller, show its own buttons (issue 13: PlayStation). */
+        IogMapUiPrompt pad[IOG_MAP_BUTTON_COUNT],back;memset(pad,0,sizeof(pad));memset(&back,0,sizeof(back));
+        if(gamepad){
+            for(unsigned n=0;n<IOG_MAP_BUTTON_COUNT;n++)
+                IogMapHostPrompt(control_bits[n],control_names[n],"",pad[n].glyph,&pad[n].color,NULL);
+            IogMapHostPrompt(SNES_PAD_B,"B","",back.glyph,&back.color,NULL);
+        }
+        drawn=IogMapUiDrawControlsPad((uint8_t*)controls_canvas,sizeof(controls_canvas),(size_t)lw*4,
+            (unsigned)lw,(unsigned)lh,bindings,controls_row,ui.radar,preferences_saved,
+            gamepad?pad:NULL,gamepad?&back:NULL);
         if(drawn)for(int y=0;y<canvas_h;y++)for(int x=0;x<canvas_w;x++)
             canvas[(size_t)y*canvas_w+x]=controls_canvas[(size_t)(y/canvas_scale)*lw+x/canvas_scale];
     }else{
