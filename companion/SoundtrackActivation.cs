@@ -124,7 +124,7 @@ public static class SoundtrackActivation
             throw new InvalidDataException("Unexpected enhancement-package version; review it in Babel tools.");
         if (enabled) text = Upsert(text, "package", PackageKey, "version", "\"1.0.0\"", newline);
         text = Upsert(text, "feature", FeatureKey, "enabled", enabled ? "true" : "false", newline);
-        if (enabled) text = Upsert(text, "resource", ResourceKey, "path", JsonSerializer.Serialize(pack), newline);
+        if (enabled) text = Upsert(text, "resource", ResourceKey, "path", NativeModSettings.QuoteToml(pack!), newline);
         var current = File.Exists(path) ? File.ReadAllBytes(path) : Array.Empty<byte>();
         if (!current.SequenceEqual(original.Item1)) throw new IOException("Mod settings changed during import; reload the soundtrack window.");
         var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
