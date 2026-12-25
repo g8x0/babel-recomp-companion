@@ -80,6 +80,18 @@ public static class SoundtrackActivation
         Edit(engineDirectory, true, pack);
     }
     public static void Disable(string engineDirectory) => Edit(engineDirectory, false, null);
+    /// <summary>
+    /// The game folder was moved: the saved pack path still names the old place, and the game then plays the original
+    /// audio. The same imported pack inside this folder is selected again. Any other missing pack keeps its saved choice.
+    /// </summary>
+    public static void FollowMovedFolder(string engineDirectory)
+    {
+        var state = Read(engineDirectory);
+        if (!state.Enabled || string.IsNullOrEmpty(state.PackDirectory) || Directory.Exists(state.PackDirectory)) return;
+        if (Path.GetFileName(Path.GetDirectoryName(state.PackDirectory)) != "companion-packs") return;
+        var here = Path.Combine(Path.GetFullPath(engineDirectory), "msu1", "companion-packs", Path.GetFileName(state.PackDirectory));
+        if (Directory.Exists(here)) Enable(engineDirectory, here);
+    }
 
     private static (byte[] Bytes, string Text, bool Bom) ReadBytes(string path)
     {
