@@ -37,7 +37,7 @@ void snes_host_request_prompt(const char *,const char *,const char *,void (*)(in
 void snes_host_request_reset(void);
 ''',
 "present_filter.h":'''#pragma once
-enum {kPresentFilter_Config,kPresentFilter_Sharp,kPresentFilter_Smooth};
+enum {kPresentFilter_Config,kPresentFilter_Sharp,kPresentFilter_Smooth,kPresentFilter_Soft};
 void PresentFilter_Set(int);
 ''',
 "snes_ra.h":'''#pragma once
@@ -78,7 +78,7 @@ def main():
     subprocess.run([args.compiler,'-std=c11','-O2','-Wall','-Wextra','-Werror','-I',str(include),'-I',str(ROOT/'src'),
         str(ROOT/'scripts/test_iog_ngplus_runtime.c'),'-o',str(ngp)],check=True)
     cases=[]
-    for name in ['rewards','taint-hp','taint-dp','taint-stats','taint-room','taint-toggle','taint-api','live-cheats','run','auto-use','ngplus']:
+    for name in ['rewards','taint-hp','taint-dp','taint-stats','taint-room','taint-toggle','taint-api','live-cheats','run','auto-use','text-speed','ngplus']:
         result=subprocess.run([str(ngp if name=='ngplus' else exe),name],capture_output=True,text=True)
         if result.returncode: raise SystemExit('FAILED %s: %s%s'%(name,result.stdout,result.stderr))
         print(result.stdout.strip())
